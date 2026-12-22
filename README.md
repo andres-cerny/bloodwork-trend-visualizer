@@ -111,7 +111,7 @@ capability, at which point the pre-baked demo keeps working.
 
 | Read this | For |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | The map, and the three rules that break something real |
+| [AGENTS.md](AGENTS.md) (CLAUDE.md points to it) | The map, and the three rules that break something real |
 | [docs/constraints.md](docs/constraints.md) | Invariants that break something real if changed blindly |
 | [apps/bloodwork/docs/design-notes.md](apps/bloodwork/docs/design-notes.md) | Why the UI looks as it does; what a clinician could not use |
 | [docs/deploy.md](docs/deploy.md) | Four Workers, secrets, service bindings, the spend ceiling |

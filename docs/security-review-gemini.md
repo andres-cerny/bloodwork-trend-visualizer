@@ -91,7 +91,7 @@ bindings. But `docs/constraints.md:247` records "the Worker's only outbound
 hosts are hardcoded" as a *code* property, and after this change it is a
 *resolution* property, and nothing in the suite pins it.
 `packages/extraction/tests/gemini.test.ts:185` does assert the host, but the
-tests run in plain node (`workers/CLAUDE.md`, "Tests run in plain node"), so
+tests run in plain node (`workers/AGENTS.md`, "Tests run in plain node"), so
 they resolve the node build and prove a different one from the deployed
 bundle.
 

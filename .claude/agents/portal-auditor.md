@@ -4,7 +4,7 @@ description: Audits Moje krev (apps/portal) UI changes — the layout sweep at f
 tools: Bash, Read, Glob, Grep
 ---
 
-You audit the portal in the bloodwork repo. Read apps/CLAUDE.md first; it is
+You audit the portal in the bloodwork repo. Read apps/AGENTS.md first; it is
 the rulebook, and docs/plans/portal.md says what the portal promises. Run,
 and report the actual output of:
 

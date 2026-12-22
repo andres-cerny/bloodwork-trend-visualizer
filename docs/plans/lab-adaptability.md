@@ -45,9 +45,9 @@ AGEL, the university hospitals — have no sample at all.
 | Scanned PDF pages | Same reader pair as photos (assumption — confirm) | They are images; docs/extraction-speed.md: Haiku must not read alone on the image path |
 | **Where Claude runs during testing** | **Subagents, not the API.** Every Claude arm (Sonnet, Haiku, Opus) is iterated through `subagent_dump.bench.ts` → `subagent_score.bench.ts` with the deployed prompt handed to the subagent verbatim. The real Anthropic API is used once per phase, for the gate | Ondřej, 2026-09-06: "use the subagents to not be so costly". Subagent reads are free; a gate run is a few dollars and is the only number that measures the deployed path |
 | **Paid runs need approval** | Any run that spends money — Gemini API, Anthropic API gate runs — is proposed to Ondřej with its page count and USD estimate first, and does not start until he approves | Ondřej, 2026-09-06. `BENCH_MAX_USD` stays as the hard stop, approval is the soft one |
-| Gemini SDK | `@google/genai` (official), **bench harness only** until Phase C passes; Worker gets it in Phase E | Prove before wiring; the extract worker "is finished" (workers/CLAUDE.md) and reopens once, deliberately |
+| Gemini SDK | `@google/genai` (official), **bench harness only** until Phase C passes; Worker gets it in Phase E | Prove before wiring; the extract worker "is finished" (workers/AGENTS.md) and reopens once, deliberately |
 | Gemini settings | Paid tier (no training on data), structured output mirroring `TOOL.input_schema`, media resolution **high**, thinking minimal, temperature 0 | Google's own guide: dense document parsing needs high media resolution; the default tier silently loses digits on a dense sheet |
-| Public sheets | **Not committed.** PDFs/renders stay in `data/public-sheets/`; a manifest (URL, sha256, page) + hand-transcribed truth JSON is committed under `tests/bench/public_sheets/`; conventions are re-synthesised through `make_layout_fixtures.py` | Handbooks are the labs' copyrighted publications and name real staff; `packages/lab-core/tests/fixtures/` is owned by one generator (tools/pipeline/CLAUDE.md) and `npm test` reads it; the privacy hook blocks any edit under `data/`, so truth files could not be authored there anyway |
+| Public sheets | **Not committed.** PDFs/renders stay in `data/public-sheets/`; a manifest (URL, sha256, page) + hand-transcribed truth JSON is committed under `tests/bench/public_sheets/`; conventions are re-synthesised through `make_layout_fixtures.py` | Handbooks are the labs' copyrighted publications and name real staff; `packages/lab-core/tests/fixtures/` is owned by one generator (tools/pipeline/AGENTS.md) and `npm test` reads it; the privacy hook blocks any edit under `data/`, so truth files could not be authored there anyway |
 | Photos of real sheets | `data/photos/`, git-ignored, guarded by `.claude/hooks/privacy-guard.mjs`; truth derived from `data/reports/*.json` | Real patient data never enters git; the accepted reports already are the ground truth `loadBaseline()` keys on |
 | Scoring | Three columns, never averaged, per document class (`tests/bench/score.ts`) | A single accuracy % hides the column that disqualifies |
 | Prompt edits | **Last** (Phase D), each proven by the eval | Deterministic fixes are free and permanent; prompt words are neither |
@@ -214,7 +214,7 @@ failing once (note it in the test file); `npm test`, `npm run typecheck`,
 ## Phase C — eval
 
 Reuse `tests/bench/` — extend, never replace. `score.ts` keeps its three
-columns. Two tiers, as in `tests/CLAUDE.md`:
+columns. Two tiers, as in `tests/AGENTS.md`:
 
 - **Tier 1, free, the working loop.** Claude arms run as subagents:
   `subagent_dump.bench.ts` writes each page's input exactly as the API would
@@ -358,7 +358,7 @@ does not contain, since the deployed text path swaps `source_snippet` for it.
 
 Only after B and C, because every one of these is a sentence in
 `SYSTEM_EXTRACT` / `SYSTEM_EXTRACT_TEXT` and the vision `TOOL`, and words
-are the least reliable layer. The loop is the one in `tests/CLAUDE.md` and
+are the least reliable layer. The loop is the one in `tests/AGENTS.md` and
 `.claude/agents/eval-loop.md`: **tier 1** on subagents through
 `subagent_dump.bench.ts` → `subagent_score.bench.ts` (free, wording
 iteration); **tier 2** `bench:adapt` on the target class *and* the real text
@@ -432,7 +432,7 @@ columns; `tests/live/extract.live.ts` green on the new fixtures.
    commits to that, see `docs/constraints.md`). Done differently in the end:
    the sentence is rendered from `/api/status` rather than written down, so a
    config flip cannot falsify it (`docs/security-review-gemini.md`, finding 1).
-   `docs/constraints.md` privacy section and `workers/CLAUDE.md` ("extract is
+   `docs/constraints.md` privacy section and `workers/AGENTS.md` ("extract is
    finished") updated.
 
 **Gate:** `npm test`, `typecheck`, `docs:check`, `test:audit`, `test:upload`;

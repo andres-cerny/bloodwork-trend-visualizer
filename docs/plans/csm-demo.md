@@ -52,7 +52,7 @@ can see.
 | Cohort | In — `cohort_query` (the unbuilt Phase-6 item of chat-demo) lands for `/csm`: "kteří atleti mají nízký ferritin?" through the agent, bounded, refs not records | Ondřej: "more important to them" than demo theatrics |
 | Auth | Patient picker for the demo; server still scopes every route to the picked patient | The security answer must be "the server never sends other patients' data", even in a demo |
 | Access | Same posture as chat: Turnstile-gated, unlisted workers.dev — **mandatory here**, the portal serves Ondřej's real record | Consented ≠ crawlable |
-| Copy tone (patient app) | Vykání, warm section frames („Vaše poslední návštěva"), clinical values — labels stay nominative | A deliberate, documented bend of the apps/CLAUDE.md rule for one app |
+| Copy tone (patient app) | Vykání, warm section frames („Vaše poslední návštěva"), clinical values — labels stay nominative | A deliberate, documented bend of the apps/AGENTS.md rule for one app |
 | Charts | The UI tournament may depart from the current chart style — free rein on form, ui-kit tokens and the green-free palette stay law | Ondřej: "if you don't like the way we graph, use different graphs" |
 | Build process | The proven chat-ui tournament: three variants in worktrees, camera + rubric, per-candidate polish loops until the critic runs dry, then **Ondřej picks** | His explicit instruction: three UIs, loop each, he decides |
 | Product name | **„Moje CSM"** (Ondřej, 2026-08-24) | Clinic-owned feel; generalizes to „Moje {klinika}" for the next customer |

@@ -312,7 +312,7 @@ def censored_flag(
     Only "above the range" can be known: a result of ">X" with X at or past
     the range's top is high whatever the exact value. "<X" is left unknown on
     purpose — against a range that starts at X it is a detection limit, and
-    a low CRP is a good result (packages/lab-core/CLAUDE.md, "Ranges").
+    a low CRP is a good result (packages/lab-core/AGENTS.md, "Ranges").
     """
     if value_raw is None or high is None:
         return "unknown"

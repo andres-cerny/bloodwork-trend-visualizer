@@ -46,7 +46,7 @@ jobs:
 
       # The docs are checked, not merely written: constants that appear in both
       # a doc and the code must agree, every internal link must resolve, and the
-      # CLAUDE.md files must stay inside their budget.
+      # AGENTS.md instruction files must stay inside their budget.
       - name: Docs
         run: npm run docs:check
 

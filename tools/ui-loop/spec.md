@@ -53,7 +53,7 @@ No event → render nothing. Never invent chips client-side.
 
 ## Unchanged truths
 
-Czech per apps/CLAUDE.md (parametr, never analyt; nominative labels). Colours
+Czech per apps/AGENTS.md (parametr, never analyt; nominative labels). Colours
 only via ui-kit tokens, every rule in both palettes (`bloodwork-theme` in
 localStorage + `data-theme` on the root). No lab-core, no agent-tools imports —
 check-bundle stays green. RowCrop semantics from the current Sources.tsx are

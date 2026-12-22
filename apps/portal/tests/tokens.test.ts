@@ -1,5 +1,5 @@
 /**
- * Token discipline in the portal's two sheets (apps/CLAUDE.md): anything
+ * Token discipline in the portal's two sheets (apps/AGENTS.md): anything
  * here may use a token, nothing here may define one — and a signal colour
  * is reserved for meaning it.
  *

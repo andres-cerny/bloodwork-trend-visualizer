@@ -1,6 +1,6 @@
 /**
  * The words around the document allowance, held to the copy rules
- * (apps/CLAUDE.md): Czech, decimal comma, no exclamation marks, „parametr"
+ * (apps/AGENTS.md): Czech, decimal comma, no exclamation marks, „parametr"
  * never „analyt". Pure functions and constants, so this runs in node with
  * no DOM — the layout of the chip, the sheet and the page is the auditor's
  * (tests/e2e/audit-portal.e2e.ts).

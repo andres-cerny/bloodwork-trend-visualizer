@@ -25,7 +25,7 @@
  * nominative subject it has to agree, giving "nalezen 1 pacient" and
  * "nalezeni 2 pacienti", which is a second three-form table to keep in step
  * with the first. So the two counted-patient phrases drop the participle and
- * stay a bare nominative noun phrase, which is what apps/CLAUDE.md asks Czech
+ * stay a bare nominative noun phrase, which is what apps/AGENTS.md asks Czech
  * copy in a label to be anyway. The phrases that kept a verb — "vypsal",
  * "porovnal", "spočítal" — agree with the agent doing the listing, not with
  * the count, so they are already correct at every number; there only the

@@ -34,7 +34,7 @@ qualitative measurement; `labs.test.ts` asserts the two sets are equal.
 Output is byte-identical run to run: no timestamps, no randomness, and the
 trailer /ID that PyMuPDF would otherwise randomise on every save is pinned in
 save(), exactly as make_layout_fixtures.py does. Fonts come from _fonts.py —
-the bundled DejaVu, never a system font (see tools/pipeline/CLAUDE.md).
+the bundled DejaVu, never a system font (see tools/pipeline/AGENTS.md).
 
 No patient data of any kind. Every name, number, address, physician, lab and
 IČ below is invented; the rodná čísla satisfy mod 11 so they decode like real

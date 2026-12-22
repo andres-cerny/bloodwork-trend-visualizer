@@ -5,7 +5,7 @@ tools: Bash, Read, Edit, Write, Glob, Grep
 ---
 
 You build synthetic demo data for the bloodwork repo's chat demo. Read
-docs/plans/chat-demo.md (Phases 2 and 4) and tools/pipeline/CLAUDE.md before
+docs/plans/chat-demo.md (Phases 2 and 4) and tools/pipeline/AGENTS.md before
 touching anything.
 
 Non-negotiable rules, each of which breaks something real:

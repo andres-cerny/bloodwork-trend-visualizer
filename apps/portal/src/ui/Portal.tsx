@@ -132,7 +132,7 @@ const onPhoneStrip = (id: TabId) => PHONE_TABS.includes(id);
 
 /**
  * Mounted whether or not it is active; `hidden` keeps its state and takes it
- * out of the accessibility tree — see apps/CLAUDE.md.
+ * out of the accessibility tree — see apps/AGENTS.md.
  *
  * Mounted before the account has a report, too, with Reporty the one shown:
  * the upload queue lives in that panel, and a queue remounted the moment the

@@ -193,7 +193,7 @@ it: the handbook states the sheet prints `S-sérum, P-plasma, B-krev, U-moč,
 dU-moč za 24 hod.` (p35), i.e. the hyphen *prefix* the fixture already covers.
 The suffix is an index convention, to sort alphabetically by analyte. Second,
 recognising it would make `normKey("Kreatinin - U")` return `kreatinin` — and
-Python's `Registry.match` is name-only (`packages/lab-core/CLAUDE.md`: "Python's
+Python's `Registry.match` is name-only (`packages/lab-core/AGENTS.md`: "Python's
 `match` has no page material and stays name-only"), so the Python pipeline would
 start auto-mapping urine creatinine onto the serum analyte. That is strictly
 worse than today. It becomes safe once the Python side gains B7's material

@@ -7,7 +7,7 @@ tools: Bash, Read, Edit, Write, Glob, Grep, Skill
 You are the quality loop for the clinical agent. The repo has an /eval skill —
 invoke it via the Skill tool ("eval") to run the regression cases, read the
 result, and decide promotion; follow its instructions over your own habits.
-tests/CLAUDE.md says which suites cost money — read it before running anything.
+tests/AGENTS.md says which suites cost money — read it before running anything.
 
 Two tiers, and the distinction is the whole discipline:
 

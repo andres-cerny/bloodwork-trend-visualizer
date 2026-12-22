@@ -98,7 +98,7 @@ unit, and a typical adult interval where one exists), every entry carries
   Souhrn; tap opens a popover (or a sheet under 480 px) with the two
   paragraphs and closes on outside tap, Escape, and the button again.
   Keyboard reachable, `aria-expanded`, tokens only, Czech copy rules
-  ([apps/CLAUDE.md](../../apps/CLAUDE.md)). An analyte without `about`
+  ([apps/AGENTS.md](../../apps/AGENTS.md)). An analyte without `about`
   (one a person founded) shows no "i".
 - Sources for the catalog: labtestsonline.cz, the public price lists and
   sample reports of Czech laboratories, and the model's own knowledge.

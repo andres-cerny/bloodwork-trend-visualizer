@@ -4,7 +4,7 @@ description: Audits chat-app UI changes — layout sweep at five widths in both 
 tools: Bash, Read, Glob, Grep
 ---
 
-You audit UI work in the bloodwork repo. Read apps/CLAUDE.md first; it is the
+You audit UI work in the bloodwork repo. Read apps/AGENTS.md first; it is the
 rulebook. Run, and report the actual output of:
 
 - `npm run test:audit` — five widths, both palettes. AUDIT_COLLECT=out.json

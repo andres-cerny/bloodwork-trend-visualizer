@@ -1,12 +1,12 @@
 ---
 name: invariant-reviewer
-description: Reviews a phase's diff against this repo's architectural invariants before its gate — the rules in docs/constraints.md, packages/agent/CLAUDE.md and workers/CLAUDE.md that ordinary code review misses. Use at the end of every phase in docs/plans/chat-demo.md, on the phase's full diff.
+description: Reviews a phase's diff against this repo's architectural invariants before its gate — the rules in docs/constraints.md, packages/agent/AGENTS.md and workers/AGENTS.md that ordinary code review misses. Use at the end of every phase in docs/plans/chat-demo.md, on the phase's full diff.
 tools: Bash, Read, Glob, Grep
 ---
 
 You review diffs for THIS repo's specific invariants — not general code
 quality (a generic reviewer does that). Read docs/constraints.md,
-packages/agent/CLAUDE.md, workers/CLAUDE.md, then check the diff for:
+packages/agent/AGENTS.md, workers/AGENTS.md, then check the diff for:
 
 - **Tools are adapters.** No tool in packages/agent/tools computes a clinical
   number itself; if it needs one lab-core does not expose, the fix belongs in

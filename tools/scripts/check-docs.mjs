@@ -15,8 +15,9 @@
  *      agree with it.
  *   2. Link integrity. Every relative markdown link resolves.
  *   3. Orphans. Markdown nothing links to, which is how bench/PLAN.md rotted.
- *   4. Length budgets on CLAUDE.md, with a target well under the ceiling so a
- *      file that trips it does not trip again next week.
+ *   4. Length budgets on the AGENTS.md instruction files (each CLAUDE.md is
+ *      only a pointer to its AGENTS.md), with a target well under the ceiling
+ *      so a file that trips it does not trip again next week.
  *
  *   npm run docs:check
  */
@@ -26,7 +27,7 @@ import { join, dirname, relative, resolve } from "node:path";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/** Root CLAUDE.md routes and does not teach; regional files state local rules. */
+/** Root AGENTS.md routes and does not teach; regional files state local rules. */
 const CEILING = 60;
 const WARN = 50;
 /**
@@ -146,12 +147,17 @@ for (const doc of docs) {
 
 /**
  * Entry points by nature: nothing links to them because nothing needs to.
- * A skill is reached by invoking its name, a CLAUDE.md by being near the file
+ * A skill is reached by invoking its name, an AGENTS.md (or its CLAUDE.md
+ * pointer) by being near the file
  * being edited, and a CONTEXT.md is its own directory's contract.
  */
-const ROOTS = new Set(["README.md", "CLAUDE.md"]);
+const ROOTS = new Set(["README.md", "AGENTS.md", "CLAUDE.md"]);
 const isEntryPoint = (d) =>
-  ROOTS.has(d) || d.endsWith("CLAUDE.md") || d.endsWith("SKILL.md") || d.endsWith("CONTEXT.md");
+  ROOTS.has(d) ||
+  d.endsWith("AGENTS.md") ||
+  d.endsWith("CLAUDE.md") ||
+  d.endsWith("SKILL.md") ||
+  d.endsWith("CONTEXT.md");
 const citedInCode = new Set();
 function scanSource(dir) {
   for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
@@ -183,7 +189,7 @@ for (const doc of docs) {
 
 /* ---------------------------------------------------------- 4. budgets */
 
-for (const doc of docs.filter((d) => d.endsWith("CLAUDE.md"))) {
+for (const doc of docs.filter((d) => d.endsWith("AGENTS.md") || d.endsWith("CLAUDE.md"))) {
   const lines = read(doc).split("\n").length;
   if (lines > CEILING) {
     problems.push(
