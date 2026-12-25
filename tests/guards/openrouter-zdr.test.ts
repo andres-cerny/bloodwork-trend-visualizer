@@ -19,7 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AGENT_MODELS, OPENROUTER_MODELS, PROFILES, runAgent } from "@bw/agent-core";
 import { SessionSource } from "@bw/datasource";
 import { MODEL_ESCALATION, MODEL_MAP, MODEL_PHOTO_SECOND, MODEL_PRIMARY, READER_MODELS } from "@bw/extraction";
-import { mintSession } from "@bw/gate";
+// The module, not the barrel: the barrel brings Cloudflare types into this node program.
+import { mintSession } from "../../packages/gate/src/auth";
 import { processorPhrase } from "../../packages/ui-kit/src/processors";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");

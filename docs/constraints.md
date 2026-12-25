@@ -312,12 +312,16 @@ with the text in a `<pre>`, whatever the fetcher's `Accept` says, at an
 address with no extension — ChatGPT's browser refuses anything that looks
 like a markdown file, and refused it again when the page negotiated.
 
-### Two processors now, not one
+### More than one processor, and which ones is a setting
 
 Patient data never leaves the machine **except to the model APIs in use**, and
-there are two of them. The text path sends printed rows to Anthropic. The image
-path sends the page image — header, name and rodné číslo included — to Anthropic
-and, when `PHOTO_READERS` names a Gemini pair, to Google as well; both on paid
+which those are is `AI_PROVIDER`. Through OpenRouter (deployed) every request
+goes to zero-retention hosts only: Amazon or Google for Claude, Microsoft for
+the second reader of a page image; the rule, its proof and the measurements are
+in [openrouter.md](openrouter.md). On the direct route the text path sends
+printed rows to Anthropic, and the image path sends the page image — header,
+name and rodné číslo included — to Anthropic and, when `PHOTO_READERS` names a
+Gemini pair, to Google as well; both on paid
 tiers, **which do not train on the request**. Not *store* — neither vendor
 publishes that, both retain inputs briefly for abuse monitoring, and the copy
 claimed it until 2026-09-08. Claim the commitment that exists.
@@ -330,7 +334,7 @@ the pair is cross-vendor.
 
 The obligation this creates is that **every surface claiming where the data goes
 renders it from `/api/status`, never from memory** — `processorPhrase` in
-`packages/ui-kit/src/processors.ts`, used by `apps/bloodwork/src/App.tsx`,
+`packages/ui-kit/src/processors.ts`, with `retentionNote` beside it, used by `apps/bloodwork/src/App.tsx`,
 `apps/bloodwork/src/ui/UploadPanel.tsx` and `apps/portal/src/ui/Privacy.tsx`.
 It was a hand-written sentence in each until a review pointed out that
 `workers/portal-extract` is config over the same code, so two commands would
@@ -340,7 +344,7 @@ warning. README's cost note is prose and still says it by hand.
 **Not knowing must say more, never less.** While the status request is in
 flight, and whenever it fails, the copy names every processor: over-disclosure
 ages safely, and the other direction is a false statement to a patient about
-their own medical record. A third processor inherits both rules.
+their own medical record. A new processor inherits both rules.
 
 ## A security review found one real defect
 
@@ -364,7 +368,8 @@ asking them to trust the app. Pinned by
 Confirmed sound in the same review: HMAC session verification denies on every
 malformed path rather than falling through; no secret can reach the client
 bundle or an error body; the spend ledger is driven only by token counts the
-API reports; the Worker's only outbound hosts are hardcoded. Worth re-running
+API reports; the Worker's only outbound hosts are hardcoded (OpenRouter's is in
+`packages/agent/core/src/openrouter.ts`). Worth re-running
 `/security-review` if you change `worker/`.
 
 ## The chat demo's four rules

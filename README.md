@@ -81,8 +81,9 @@ npm run dev:bloodwork   # Vite, proxying /api to both
 npm run dev:chat        # the agent UI
 ```
 
-Set `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET_KEY` and `SESSION_SECRET` in
-`workers/*/.dev.vars` for the AI routes. Turnstile publishes test keys that
+Set `OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY` and `SESSION_SECRET` in
+`workers/*/.dev.vars` for the AI routes (or `AI_PROVIDER=direct` with
+`ANTHROPIC_API_KEY`, see [docs/openrouter.md](docs/openrouter.md)). Turnstile publishes test keys that
 always pass — see [docs/deploy.md](docs/deploy.md).
 
 ## The demos
@@ -177,9 +178,10 @@ flag is recomputed in Python from the value vs. the parsed reference range.
 Extraction prices every call from the token usage the API reports; the pricing
 table lives in `packages/agent/core/src/pricing.ts` and mirrors the Python one.
 A full run over the sample corpus is roughly **$1**, and each processed report
-shows its own cost and elapsed time. Usage is billed to your Anthropic API key,
-separately from any Claude subscription — and, where the image path is
-configured to cross-check with Gemini, to your Google API key as well.
+shows its own cost and elapsed time. The Workers bill their usage to your
+OpenRouter key ([docs/openrouter.md](docs/openrouter.md)); the local pipeline
+under `tools/` still uses your Anthropic API key, separately from any Claude
+subscription.
 
 The deployed demos are bounded rather than trusted: a KV-backed ledger freezes
 each capability at its own ceiling. See [docs/deploy.md](docs/deploy.md).
