@@ -6,9 +6,9 @@
  * that reach being handed to a path that only ever needed an API key.
  */
 import { budgetState, recordSpendUsd, type Capability } from "@bw/gate";
-import { guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
+import { aiUnavailable, guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
 import { mintSession, verifyTurnstile, TURNSTILE_ACTION } from "@bw/gate";
-import { priceUsd, resolveProfile, runAgent, toSse, withModel, type ChatTurn } from "@bw/agent-core";
+import { aiAccess, priceUsd, resolveProfile, runAgent, toSse, withModel, type AiAccess, type ChatTurn } from "@bw/agent-core";
 import { CardStore, D1DocumentStore, DatabaseSource, PatientDirectory, type D1Like } from "@bw/datasource";
 import type { ToolContext } from "@bw/agent-tools";
 import { handleCard } from "./card";
@@ -103,6 +103,12 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       : "agent";
   const g = await guard(request, env, capability);
   if ("blocked" in g) return g.blocked;
+  let access: AiAccess;
+  try {
+    access = aiAccess(env).access;
+  } catch (e) {
+    return aiUnavailable(e);
+  }
 
   // A profile with tools reads a practice's database, and which practice is
   // part of the request's identity: unknown tenant refused, never defaulted.
@@ -146,7 +152,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       const send = (e: Parameters<typeof toSse>[0]) => controller.enqueue(enc.encode(toSse(e)));
       try {
         for await (const event of runAgent({
-          apiKey: env.ANTHROPIC_API_KEY,
+          access,
           profile,
           history,
           context: profile.tools.length > 0 ? serverContext : (context ?? "").slice(0, 60000),

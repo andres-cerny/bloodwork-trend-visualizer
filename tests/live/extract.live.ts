@@ -7,6 +7,7 @@
  * deterministic layer with the model stubbed.
  *
  *   ANTHROPIC_API_KEY=sk-ant-... npm run test:live
+ *   AI_PROVIDER=openrouter OPENROUTER_API_KEY=sk-or-... npm run test:live
  *
  * It costs real money — roughly $0.05 for the whole file with both models, and
  * it prints what it spent. (It was ~$0.20 before the extraction schema stopped
@@ -36,9 +37,10 @@ import {
   reconcile,
   type Box,
 } from "@bw/lab-core";
+import { liveAccess } from "./access";
 import { FIXTURES, SCAN_FIXTURE, type Fixture } from "./fixtures";
 
-const KEY = process.env.ANTHROPIC_API_KEY ?? "";
+const KEY = liveAccess()!;
 const MAX_USD = parseFloat(process.env.LIVE_MAX_USD ?? "2");
 const SINGLE = process.env.LIVE_SINGLE_MODEL === "1";
 const MODELS = SINGLE ? [MODEL_PRIMARY] : [MODEL_PRIMARY, MODEL_ESCALATION];
@@ -125,7 +127,7 @@ async function extractFixture(fx: Fixture) {
 const describeLive = KEY ? describe : describe.skip;
 if (!KEY) {
   console.log(
-    "\n  tests/live: skipped — set ANTHROPIC_API_KEY to run real extraction.\n" +
+    "\n  tests/live: skipped — set ANTHROPIC_API_KEY, or AI_PROVIDER=openrouter and its key, to run real extraction.\n" +
       "  These are the only tests that prove the model actually transcribes correctly.\n",
   );
 }

@@ -24,6 +24,7 @@ import { SessionSource, normalizeName, type PatientLookup, type PatientRef } fro
 import type { ToolContext } from "@bw/agent-tools";
 import type { LabReport } from "@bw/lab-core";
 import { judgeFollowups, type FollowupExpect } from "./followups";
+import { liveAccess } from "../live/access";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 // Repo root is two levels up. It was one — which resolved to tests/, so the
@@ -295,9 +296,9 @@ function judge(
 }
 
 async function run() {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    console.log("\n(no ANTHROPIC_API_KEY — skipping. These cases call the real API.)\n");
+  const access = liveAccess();
+  if (!access) {
+    console.log("\n(no ANTHROPIC_API_KEY, and no AI_PROVIDER=openrouter with its key — skipping. These cases call the real API.)\n");
     return;
   }
   if (!existsSync(DEMO)) {
@@ -352,7 +353,7 @@ async function run() {
       const calls: Array<{ name: string; input: unknown }> = [];
 
       for await (const ev of runAgent({
-        apiKey,
+        access,
         // EVAL_MODEL runs every case on another model through the same
         // allowlist the Worker's AGENT_MODEL uses (docs/plans/model-loop.md).
         profile: withModel(PROFILES[c.profile], arg("--model")),

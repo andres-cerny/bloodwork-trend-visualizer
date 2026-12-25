@@ -85,8 +85,8 @@ stranu se nepodařilo přečíst".
 both workers, and the service binding resolves between them:
 
 ```sh
-# workers/portal-extract/.dev.vars (git-ignored): ANTHROPIC_API_KEY and
-# GEMINI_API_KEY, plus SESSION_SECRET=local-dev-secret-change-me and
+# workers/portal-extract/.dev.vars (git-ignored): OPENROUTER_API_KEY, plus
+# SESSION_SECRET=local-dev-secret-change-me and
 # TURNSTILE_SECRET_KEY=unused. The portal's .dev.vars adds
 # EXTRACT_SESSION_SECRET=local-dev-secret-change-me — the same string.
 npx wrangler dev -c workers/portal/wrangler.jsonc -c workers/portal-extract/wrangler.jsonc \
@@ -98,7 +98,7 @@ The first `-c` is the one the port serves. `--persist-to` points both at the
 D1 that `wrangler d1 execute --local` wrote from `workers/portal`, so the
 invites and accounts you minted are the ones the API sees. The binding table
 prints `env.EXTRACT … [not connected]` before the second worker is up; a
-`GET /api/processors` answering `{"photoReaders":"sonnet+gemini"}` is the
+`GET /api/processors` answering `{"photoReaders":"sonnet+gpt","aiProvider":"openrouter"}` is the
 proof it is wired, because that route asks the extractor. Every page then
 spends real money (about 2,5 ¢ on the text path), booked on the account's
 own ledger exactly as in production. `DEMO_EMAIL=…` in the portal's
@@ -134,7 +134,7 @@ npx wrangler kv namespace create moje-krev-pages    # paste id into wrangler.jso
 
 cd ../portal-extract                          # needed from Phase 3 on; harmless now
 npx wrangler kv namespace create moje-krev-budget   # paste id into wrangler.jsonc
-npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put OPENROUTER_API_KEY
 npx wrangler secret put SESSION_SECRET       # = the portal's EXTRACT_SESSION_SECRET
 npx wrangler secret put TURNSTILE_SECRET_KEY # any placeholder; route unused
 

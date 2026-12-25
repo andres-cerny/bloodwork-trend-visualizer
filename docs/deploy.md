@@ -53,7 +53,7 @@ three; neither app shell needs any, because neither holds a key.
 
 ```sh
 for w in agent extract; do
-  npx wrangler secret put ANTHROPIC_API_KEY    -c workers/$w/wrangler.jsonc
+  npx wrangler secret put OPENROUTER_API_KEY   -c workers/$w/wrangler.jsonc
   npx wrangler secret put TURNSTILE_SECRET_KEY -c workers/$w/wrangler.jsonc
   npx wrangler secret put SESSION_SECRET       -c workers/$w/wrangler.jsonc
 done
@@ -67,7 +67,12 @@ Generate it rather than inventing it:
 openssl rand -base64 32
 ```
 
-**A fourth secret, extract only.** The image path can pair Claude with Google's
+Both Workers ship with `AI_PROVIDER: "openrouter"`, and that key is the only AI
+key they need: [openrouter.md](openrouter.md) has the route, the rule every
+request obeys and how to switch back. The rest of this step is the direct route
+(`AI_PROVIDER: "direct"`), which wants `ANTHROPIC_API_KEY` in both Workers.
+
+**A fourth secret, extract only, direct route only.** The image path can pair Claude with Google's
 Gemini — measured at 5 rows flagged for a human against the deployed pair's 494,
 with no value errors either way (docs/lab-adaptability.md). It is off until you
 turn it on, in two steps that are deliberately separate:

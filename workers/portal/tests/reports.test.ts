@@ -575,18 +575,22 @@ describe("GET /api/processors", () => {
   const ask = () => worker.fetch(new Request("https://portal/api/processors"), env);
 
   it("reports the extractor's pair without a session", async () => {
-    env.EXTRACT = extractStatus({ photoReaders: "sonnet+gemini" });
+    env.EXTRACT = extractStatus({ photoReaders: "sonnet+gpt", aiProvider: "openrouter" });
     const res = await ask();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ photoReaders: "sonnet+gemini" });
+    expect(await res.json()).toEqual({ photoReaders: "sonnet+gpt", aiProvider: "openrouter" });
   });
 
   it("answers null when the extractor cannot be asked, so the page claims more rather than less", async () => {
     env.EXTRACT = extractStatus({ error: "nope" }, 500);
-    expect(await (await ask()).json()).toEqual({ photoReaders: null });
+    expect(await (await ask()).json()).toEqual({ photoReaders: null, aiProvider: null });
+
+    // An extractor deployed before the route was reported: the pair alone.
+    env.EXTRACT = extractStatus({ photoReaders: "sonnet+gemini" });
+    expect(await (await ask()).json()).toEqual({ photoReaders: "sonnet+gemini", aiProvider: null });
 
     env.EXTRACT = { fetch: async () => { throw new Error("down"); } } as unknown as Fetcher;
-    expect(await (await ask()).json()).toEqual({ photoReaders: null });
+    expect(await (await ask()).json()).toEqual({ photoReaders: null, aiProvider: null });
   });
 });
 

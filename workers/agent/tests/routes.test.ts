@@ -380,6 +380,17 @@ describe("the agent route", () => {
     expect((await res.json() as any).error).toBe("missing_history");
   });
 
+  it("refuses to answer through OpenRouter without its key, whatever other key is there", async () => {
+    const env = makeEnv({ AI_PROVIDER: "openrouter" });
+    const s = await mintSession(SECRET, 600, 12);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await worker.fetch(post("/api/chat", turn(), s), env);
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as any).error).toBe("ai_not_configured");
+    expect(calls).toHaveLength(0);
+    log.mockRestore();
+  });
+
   it("never sends a client-supplied system prompt", async () => {
     const env = makeEnv();
     const s = await mintSession(SECRET, 600, 12);

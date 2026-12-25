@@ -10,7 +10,7 @@
  * (packages/ui-kit/src/processors.ts).
  */
 import { useEffect, useState } from "react";
-import { processorPhrase, RETENTION_NOTE } from "@bw/ui-kit";
+import { processorPhrase, retentionNote, type Processors } from "@bw/ui-kit";
 import { demoOffered, enterDemo, getProcessors } from "../lib/api";
 import { COOKIES_BLOCKED, fetchMe, messageOf, type Me } from "./Door";
 import { ALLOWANCE, LegalFooter, PRIVACY_PATH } from "./legal";
@@ -23,8 +23,8 @@ const czk = (n: number) => `${n} Kč`;
 
 export default function LandingPage({ onDone }: { onDone: (me: Me) => void }) {
   // Who processes a page is asked, not written down — see Privacy.tsx for
-  // why. `null` (loading, or the request failed) names every processor.
-  const [photoReaders, setPhotoReaders] = useState<string | null>(null);
+  // why. Nothing known (loading, or the request failed) names every processor.
+  const [processors, setProcessors] = useState<Processors>({});
   // Whether this deployment opens a demo patient to anyone; a link that
   // leads nowhere is worse than no link.
   const [demo, setDemo] = useState(false);
@@ -32,10 +32,7 @@ export default function LandingPage({ onDone }: { onDone: (me: Me) => void }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getProcessors().then(
-      (p) => setPhotoReaders(p.photoReaders),
-      () => setPhotoReaders(null),
-    );
+    getProcessors().then(setProcessors, () => setProcessors({}));
     void demoOffered().then(setDemo);
   }, []);
 
@@ -122,8 +119,8 @@ export default function LandingPage({ onDone }: { onDone: (me: Me) => void }) {
       <section>
         <h2>Kdo stránky čte</h2>
         <p>
-          Začerněné řádky s hodnotami odcházejí z našeho serveru {processorPhrase(photoReaders)}, kde
-          se přepíšou na čísla. {RETENTION_NOTE} Podrobně v{" "}
+          Začerněné řádky s hodnotami odcházejí z našeho serveru {processorPhrase(processors)}, kde
+          se přepíšou na čísla. {retentionNote(processors)} Podrobně v{" "}
           <a href={PRIVACY_PATH}>Zásadách ochrany soukromí</a>.
         </p>
       </section>

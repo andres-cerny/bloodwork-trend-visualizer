@@ -13,14 +13,23 @@
  * deployment, never written down: see processorPhrase.
  */
 import { useEffect, useState } from "react";
-import { processorPhrase, RETENTION_NOTE, sendsToGoogle } from "@bw/ui-kit";
+import {
+  processorPhrase,
+  retentionNote,
+  sendsToAnthropic,
+  sendsToGoogle,
+  sendsToMicrosoft,
+  sendsToOpenRouter,
+  type Processors,
+} from "@bw/ui-kit";
 import { getProcessors } from "../lib/api";
 import { CONSENT_HEALTH, CONTACT_PATH, DraftBanner, LEGAL_VERSION, LegalFooter, LegalHead, OPERATOR, TERMS_PATH } from "./legal";
 
 /**
- * The seat and the transfer basis of the five processors under a
- * data-processing agreement — one sentence, once, so the five bullets
- * cannot drift from each other. Telegram is not among them: see its bullet.
+ * The seat and the transfer basis of the processors the operator has his own
+ * data-processing agreement with — one sentence, once, so the five bullets
+ * cannot drift from each other. Telegram is not among them, and neither is
+ * OpenRouter or a host behind it: see their bullets.
  */
 const SEAT_USA = "Sídlo: USA; předání se opírá o standardní smluvní doložky EU, které jsou součástí smlouvy o zpracování.";
 
@@ -29,14 +38,11 @@ export default function Privacy() {
   // workers/portal-extract is config over the extractor's code, so a secret
   // and a var would have sent redacted page images of real family data to a
   // second vendor while this page still named only the first
-  // (docs/security-review-gemini.md, finding 1). `null` — loading, or the
-  // request failed — names every processor rather than fewer.
-  const [photoReaders, setPhotoReaders] = useState<string | null>(null);
+  // (docs/security-review-gemini.md, finding 1). Nothing known — loading, or
+  // the request failed — names every processor rather than fewer.
+  const [processors, setProcessors] = useState<Processors>({});
   useEffect(() => {
-    getProcessors().then(
-      (p) => setPhotoReaders(p.photoReaders),
-      () => setPhotoReaders(null),
-    );
+    getProcessors().then(setProcessors, () => setProcessors({}));
   }, []);
 
   return (
@@ -124,12 +130,13 @@ export default function Privacy() {
       <h2>4. Kdo údaje zpracovává za nás</h2>
       <p>
         Začerněné řádky s hodnotami (u skenů a fotek začerněný obrázek stránky) odcházejí na náš
-        server a z něj {processorPhrase(photoReaders)}, kde se přepíšou na čísla. {RETENTION_NOTE}{" "}
+        server a z něj {processorPhrase(processors)}, kde se přepíšou na čísla. {retentionNote(processors)}{" "}
         Útrata za zpracování má měsíční strop na osobu.
       </p>
-      {/* The seat is stated per processor, where it is known. Five sit in
+      {/* The seat is stated per processor, where it is known. Most sit in
           the USA under a data-processing agreement with the EU's standard
-          contractual clauses; Telegram sits in Dubai with no such agreement
+          contractual clauses; OpenRouter's is part of its published terms, and
+          the hosts behind it are its suppliers, not ours; Telegram sits in Dubai with no such agreement
           and carries nothing but the message the person wrote — so one
           sentence about all of them was false for it. */}
       <ul>
@@ -141,11 +148,45 @@ export default function Privacy() {
           vašeho účtu a připraví provozovateli první odhad příčiny; nedostane žádnou hodnotu ani
           stránku. {SEAT_USA}
         </li>
-        <li>
-          <strong>Anthropic</strong> — začerněný text stránky, u skenů a fotek začerněný obrázek
-          stránky, k přepisu na čísla. {SEAT_USA}
-        </li>
-        {sendsToGoogle(photoReaders) && (
+        {/* What OpenRouter does with a request is its own documentation
+            (zdr, data-collection; docs/openrouter.md); which servers it may
+            use is pinned in the request itself. */}
+        {sendsToOpenRouter(processors) && (
+          <>
+            <li>
+              <strong>OpenRouter</strong> — začerněný text stránky, u skenů a fotek začerněný
+              obrázek stránky; předá je modelu, který je přepíše na čísla. Posíláme je jen na
+              servery, u kterých OpenRouter uvádí, že obsah po zpracování běžně neukládají a
+              netrénují na něm; ani OpenRouter sám ho podle svých pravidel neukládá. Výjimkou je
+              obsah, který automatická kontrola označí jako možné zneužívání dětí: ten si může
+              ponechat k prověření a nahlášení. O požadavku si vede technický záznam bez obsahu a
+              malý vzorek požadavků anonymně třídí podle tématu. Sídlo: New York, USA; dodatek o
+              zpracování údajů se standardními smluvními doložkami EU je součástí jeho
+              zveřejněných podmínek.
+            </li>
+            <li>
+              <strong>Amazon a Google</strong> — na jejich serverech (Amazon Web Services, Google
+              Cloud) běží model Claude, který stránku pro OpenRouter přečte. Běžně ji dostane
+              Amazon, a když neodpoví, Google. Sídlo: USA; servery mohou být i jinde mimo EU. Jsou to
+              dodavatelé OpenRouteru; vlastní smlouvu s nimi pro tento účel nemáme.
+            </li>
+          </>
+        )}
+        {sendsToMicrosoft(processors) && (
+          <li>
+            <strong>Microsoft</strong> — začerněný obrázek stránky u fotografií a skenů, jako druhé
+            čtení téže stránky; na jeho serverech (Azure) ho pro OpenRouter čte model GPT. Sídlo:
+            USA; servery mohou být i jinde mimo EU. Také dodavatel OpenRouteru, bez vlastní smlouvy
+            s námi.
+          </li>
+        )}
+        {sendsToAnthropic(processors) && (
+          <li>
+            <strong>Anthropic</strong> — začerněný text stránky, u skenů a fotek začerněný obrázek
+            stránky, k přepisu na čísla. {SEAT_USA}
+          </li>
+        )}
+        {sendsToGoogle(processors) && (
           <li>
             <strong>Google</strong> — začerněný obrázek stránky u fotografií a skenů, jako druhé
             čtení téže stránky. {SEAT_USA}

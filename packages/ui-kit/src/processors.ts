@@ -3,46 +3,71 @@
  *
  * Both apps' privacy copy used to name its processors as literal text. That
  * made the promise falsifiable by configuration: `workers/portal-extract` is
- * config over the extractor's code, so a `GEMINI_API_KEY` secret and a
- * `PHOTO_READERS` var would send redacted page images of real family data to
- * Google while the page still named Anthropic alone, with nothing failing and
- * nothing warning (docs/security-review-gemini.md, finding 1).
+ * config over the extractor's code, so a secret and a var would send redacted
+ * page images of real family data to another company while the page still named
+ * Anthropic alone, with nothing failing and nothing warning
+ * (docs/security-review-gemini.md, finding 1).
  *
- * `/api/status` reports the pair that actually runs, so the sentence is
- * rendered from it. A notice driven by the deployment cannot be falsified by a
- * config flip.
+ * `/api/status` reports the route (`aiProvider`) and the pair that actually
+ * runs (`photoReaders`), so the sentences are rendered from them. A notice
+ * driven by the deployment cannot be falsified by a config flip.
  *
  * **Not knowing says more, never less.** While the status request is in
  * flight, or when it fails, these answer with the broader set. Naming a
  * processor that turns out to be idle is an over-disclosure and ages safely;
  * the other direction is a false statement to a patient about where their
  * medical record went, and there is no small version of that.
+ *
+ * The companies behind OpenRouter are the hosts its requests are pinned to
+ * (`OPENROUTER_MODELS`, packages/agent/core); tests/guards/openrouter-zdr.test.ts
+ * fails when a host is added there and not named here.
  */
+
+/** What `/api/status` says about the model calls; every field may be missing. */
+export interface Processors {
+  /** "openrouter" or "direct". */
+  aiProvider?: string | null;
+  /** The pair that reads page images, e.g. "sonnet+gpt". */
+  photoReaders?: string | null;
+}
+
+/** Whether pages may go to Anthropic's own API. */
+export const sendsToAnthropic = (p: Processors): boolean => p.aiProvider !== "openrouter";
+
+/** Whether pages may go through OpenRouter, and so to Amazon's or Google's servers. */
+export const sendsToOpenRouter = (p: Processors): boolean => p.aiProvider !== "direct";
 
 /**
- * The pairs that stay inside Anthropic. An allowlist rather than a search for
- * "gemini", so the failing direction is the safe one: a pair added later, or a
- * value nobody here recognises, discloses more rather than less.
+ * The pairs whose two readers are both Claude. An allowlist rather than a
+ * search for "gemini" or "gpt", so the failing direction is the safe one: a
+ * pair added later, or a value nobody here recognises, discloses more.
  */
-const ANTHROPIC_ONLY: ReadonlySet<string> = new Set(["sonnet+haiku"]);
+const CLAUDE_ONLY: ReadonlySet<string> = new Set(["sonnet+haiku"]);
+const secondVendor = (p: Processors) => typeof p.photoReaders !== "string" || !CLAUDE_ONLY.has(p.photoReaders);
 
-/** Whether page images may reach Google under the pair this deployment runs. */
-export function sendsToGoogle(photoReaders: string | null | undefined): boolean {
-  return typeof photoReaders !== "string" || !ANTHROPIC_ONLY.has(photoReaders);
-}
+/** Whether page images may go to Google's Gemini API — the direct route only. */
+export const sendsToGoogle = (p: Processors): boolean => sendsToAnthropic(p) && secondVendor(p);
+
+/** Whether page images may go to Microsoft's servers — through OpenRouter only. */
+export const sendsToMicrosoft = (p: Processors): boolean => sendsToOpenRouter(p) && secondVendor(p);
 
 /**
  * The processor clause, preposition included — the one part of the privacy
  * copy that varies with the deployment, so it varies in exactly one place.
+ * "Fotografie a skeny": every page read as an image, which a scanned PDF is too.
  */
-export function processorPhrase(photoReaders: string | null | undefined): string {
-  return sendsToGoogle(photoReaders)
-    ? "na Anthropic API, u fotografií také na Google Gemini API"
-    : "na Anthropic API";
+export function processorPhrase(p: Processors): string {
+  const anthropic = sendsToAnthropic(p) ? "na Anthropic API" : null;
+  const openRouter = sendsToOpenRouter(p) ? "přes společnost OpenRouter na servery Amazonu nebo Googlu" : null;
+  const google = sendsToGoogle(p) ? "na Google Gemini API" : null;
+  const microsoft = sendsToMicrosoft(p) ? "na servery Microsoftu" : null;
+  const text = [anthropic, openRouter].filter(Boolean).join(", nebo ");
+  const image = [google, microsoft].filter(Boolean).join(", nebo ");
+  return image ? `${text}, u fotografií a skenů také ${image}` : text;
 }
 
 /**
- * What the providers actually commit to.
+ * What the providers actually commit to, on the direct route.
  *
  * This read „data neukládají ani na nich netrénují" — they neither store nor
  * train. Only the second half is a published commitment: both vendors say paid
@@ -52,3 +77,17 @@ export function processorPhrase(photoReaders: string | null | undefined): string
  */
 export const RETENTION_NOTE =
   "Na datech se netrénuje; u zpracovatele se uchovávají jen krátkodobě kvůli kontrole zneužití.";
+
+/**
+ * The same through OpenRouter, where every request is routed to zero-retention
+ * endpoints only: "no routine storage of prompts or responses after
+ * processing", no training, and one stated exception — content an automatic
+ * check flags as suspected child-abuse material may be kept for review and
+ * reporting (openrouter.ai/docs/guides/features/zdr, read 2026-12-25).
+ */
+export const RETENTION_NOTE_OPENROUTER =
+  "Na datech se netrénuje a po zpracování se běžně neukládají; výjimkou je jen obsah, který automatická kontrola označí jako podezřelý z trestného činu.";
+
+/** The stronger sentence only when the deployment says it runs that way. */
+export const retentionNote = (p: Processors): string =>
+  p.aiProvider === "openrouter" ? RETENTION_NOTE_OPENROUTER : RETENTION_NOTE;

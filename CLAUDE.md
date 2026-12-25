@@ -40,6 +40,7 @@ npm run dev:extract + dev:agent + dev:bloodwork    # one terminal each
 | Prompts, tools, profiles | [packages/agent](packages/agent/CLAUDE.md) |
 | Parsing, flags, charts | [packages/lab-core](packages/lab-core/CLAUDE.md) |
 | Bindings, gate, deploy | [workers](workers/CLAUDE.md) |
+| The one AI key, what may leave with it | [docs/openrouter.md](docs/openrouter.md) |
 | Which suites cost money | [tests](tests/CLAUDE.md) |
 | Demo data, fixtures | [tools/pipeline](tools/pipeline/CLAUDE.md) |
 | The invariants, in full | [docs/constraints.md](docs/constraints.md) |

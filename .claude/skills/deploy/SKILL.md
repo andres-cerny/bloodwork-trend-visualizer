@@ -54,6 +54,10 @@ npm run deploy          # agent, extract, bloodwork, chat — in that order
 Individual: `deploy:agent`, `deploy:extract`, `deploy:bloodwork`, `deploy:chat`.
 Each app target builds, then runs `check-bundle.mjs` against its own dist.
 
+**Changing `AI_PROVIDER` turns the order round:** the apps that show the privacy
+copy first, the extractors last ([docs/openrouter.md](../../../docs/openrouter.md),
+"Switching").
+
 On the **first** deploy of the split, `/api/*` is briefly 5xx between the
 capability workers landing and the shells picking them up. Say so before
 starting if the demo is live.
