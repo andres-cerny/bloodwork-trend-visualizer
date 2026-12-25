@@ -251,12 +251,11 @@ export interface ExtractResult {
 }
 
 /**
- * Which reader pair the extractor runs, for the privacy page's processor
- * sentence. Public — /soukromi is reachable logged out — and `null` whenever
- * the answer does not arrive, which the copy reads as the broader claim.
+ * Which route and reader pair the extractor runs, for the privacy page's
+ * processor sentences. Public — /soukromi is reachable logged out — and `null`
+ * whenever the answer does not arrive, which the copy reads as the broader claim.
  */
-export const getProcessors = () =>
-  request<{ photoReaders: string | null }>("/api/processors");
+export const getProcessors = () => request<{ photoReaders: string | null; aiProvider: string | null }>("/api/processors");
 
 /**
  * „Napište nám". Logged in, the worker takes the address from the session and

@@ -105,7 +105,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function turn(data?: ToolContext): Promise<AgentEvent[]> {
   const out: AgentEvent[] = [];
   for await (const ev of runAgent({
-    apiKey: "sk-ant-test",
+    access: "sk-ant-test",
     profile: PROFILES.clinical,
     history: [{ role: "user", content: "Co se změnilo?" }],
     data: data ?? { source: new SessionSource([REPORT as never]) },

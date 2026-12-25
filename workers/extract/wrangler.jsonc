@@ -20,6 +20,13 @@
     // otherwise mint production sessions.
     "TURNSTILE_HOSTNAMES": "bloodwork-demo.andres-cerny.workers.dev",
     "SINGLE_MODEL": "0",
+    // Which route every model call takes. "openrouter" needs OPENROUTER_API_KEY
+    // and no other AI key; "direct" is the way back and needs Anthropic's
+    // and Google's keys back.
+    // A misspelt value or a missing key stops the calls (503) rather than
+    // taking the other route, because /api/status and the privacy copy render
+    // from this. docs/openrouter.md.
+    "AI_PROVIDER": "openrouter",
     // Which two readers transcribe a page IMAGE. The text path is unaffected
     // and stays Sonnet + Haiku, because there the characters come from the
     // file. Three values, and nothing else is accepted:
@@ -27,14 +34,15 @@
     //   "sonnet+gemini"  the measured recommendation (needs GEMINI_API_KEY)
     //   "gemini+sonnet"  the same pair, primary reversed
     // An unknown value, or a Gemini pair with no key, falls back to
-    // "sonnet+haiku" rather than reading a page once in silence.
+    // "sonnet+haiku" rather than reading a page once in silence. Through
+    // OpenRouter GPT-6 Luna sits in Gemini's seat ("sonnet+gpt" on
+    // /api/status) and no Google key is needed: leave this as it is.
     "PHOTO_READERS": "sonnet+gemini"
   },
 
   "observability": { "enabled": true }
 
-  // Secrets: ANTHROPIC_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET,
-  // and GEMINI_API_KEY once PHOTO_READERS names a Gemini pair. Extract only —
-  // the agent never gets Google's key:
-  //   npx wrangler secret put GEMINI_API_KEY -c workers/extract/wrangler.jsonc
+  // Secrets: OPENROUTER_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET. On the
+  // direct route instead of the first: ANTHROPIC_API_KEY, and GEMINI_API_KEY
+  // for a Gemini pair (extract only — the agent never gets Google's key).
 }

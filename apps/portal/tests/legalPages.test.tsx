@@ -32,7 +32,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 /** The fake worker: what /api/processors and the two logged-out questions answer. */
-function fakeFetch(answers: { photoReaders?: string | null; processorsFail?: boolean }) {
+function fakeFetch(answers: { photoReaders?: string | null; aiProvider?: string | null; processorsFail?: boolean }) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, "http://x").pathname;
@@ -40,7 +40,7 @@ function fakeFetch(answers: { photoReaders?: string | null; processorsFail?: boo
       new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
     if (path === "/api/processors") {
       if (answers.processorsFail) return json({ error: "down" }, 503);
-      return json({ photoReaders: answers.photoReaders ?? null });
+      return json({ photoReaders: answers.photoReaders ?? null, aiProvider: answers.aiProvider ?? null });
     }
     if (path === "/api/auth/demo") return json({ available: true });
     if (path === "/api/me") return json({ error: "unauthorized" }, 401);
@@ -74,35 +74,44 @@ const text = () => host.textContent ?? "";
 
 describe("no page names a processor from memory", () => {
   // The grep half: the literal names may appear in these files only inside
-  // the ui-kit's clause, never as copy. `sendsToGoogle(` guards the one
-  // sub-processor row that varies, and a match outside it is a promise the
-  // deployment can falsify.
+  // the ui-kit's clause, never as copy. A `sendsTo…(` guards each
+  // sub-processor row that varies, and a name outside its guard is a promise
+  // the deployment can falsify.
   it("the landing's source holds no vendor name", () => {
     const src = source("LandingPage.tsx");
-    expect(src).not.toMatch(/Anthropic|Gemini|Google|Claude/);
+    expect(src).not.toMatch(/Anthropic|Gemini|Google|Claude|OpenRouter|Amazon|Microsoft/);
     expect(src).toContain("processorPhrase(");
   });
 
-  it("the privacy page's source names Google only under sendsToGoogle", () => {
+  it("the privacy page's source names each AI company only under its guard", () => {
     const src = source("Privacy.tsx");
     expect(src).toContain("processorPhrase(");
-    expect(src).toContain("sendsToGoogle(");
-    // Every "Google" in the JSX sits inside the guarded block: strip that
-    // block and no "Google" may remain.
-    const stripped = src.replace(/\{sendsToGoogle\(photoReaders\) && \([\s\S]*?\)\}/, "");
+    // Strip the guarded blocks and the comments; no name may remain.
+    const guarded = /\{sendsTo(\w+)\(processors\) && \([\s\S]*?\n        \)\}/g;
+    expect([...src.matchAll(guarded)].map((m) => m[1]).sort()).toEqual(["Anthropic", "Google", "Microsoft", "OpenRouter"]);
+    const stripped = src.replace(guarded, "").replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "");
     // `\b`: the identifier sendsToGoogle is not a mention.
-    expect(stripped).not.toMatch(/\bGoogle\b|Gemini/);
+    expect(stripped).not.toMatch(/\b(Google|Gemini|Anthropic|OpenRouter|Amazon|Microsoft)\b/);
   });
 
   it("the landing names both readers when the deployment uses both", async () => {
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+gemini" }));
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "direct", photoReaders: "sonnet+gemini" }));
     await render(<LandingPage onDone={() => {}} />);
     expect(text()).toContain("Anthropic API");
     expect(text()).toContain("Google Gemini API");
+    expect(text()).not.toContain("OpenRouter");
+  });
+
+  it("the landing names OpenRouter and the hosts behind it, and what they keep, when the deployment runs through it", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
+    await render(<LandingPage onDone={() => {}} />);
+    expect(text()).toContain("přes společnost OpenRouter na servery Googlu nebo Amazonu, u fotografií a skenů také na servery Microsoftu");
+    expect(text()).toContain("po zpracování se běžně neukládají; výjimkou");
+    expect(text()).not.toContain("Anthropic");
   });
 
   it("the landing names only Anthropic under the Anthropic-only pair", async () => {
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+haiku" }));
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "direct", photoReaders: "sonnet+haiku" }));
     await render(<LandingPage onDone={() => {}} />);
     expect(text()).toContain("Anthropic API");
     expect(text()).not.toContain("Google");
@@ -111,20 +120,31 @@ describe("no page names a processor from memory", () => {
   it("the landing names more, not fewer, when /api/processors fails", async () => {
     vi.stubGlobal("fetch", fakeFetch({ processorsFail: true }));
     await render(<LandingPage onDone={() => {}} />);
-    expect(text()).toContain("Google Gemini API");
+    for (const name of ["Anthropic API", "Google Gemini API", "OpenRouter", "Amazon", "Microsoft"]) expect(text()).toContain(name);
   });
 
   it("the privacy page's sub-processor list follows the deployment", async () => {
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+haiku" }));
-    await render(<Privacy />);
-    expect(text()).toContain("Anthropic");
-    expect(text()).not.toContain("Google");
+    const bullets = () => [...host.querySelectorAll("li > strong")].map((s) => s.textContent);
+    const show = async (answers: Parameters<typeof fakeFetch>[0]) => {
+      act(() => root.unmount());
+      root = createRoot(host);
+      vi.stubGlobal("fetch", fakeFetch(answers));
+      await render(<Privacy />);
+      return bullets().filter((b) => ["Anthropic", "Google", "OpenRouter", "Google a Amazon", "Microsoft"].includes(b ?? ""));
+    };
+    expect(await show({ aiProvider: "direct", photoReaders: "sonnet+haiku" })).toEqual(["Anthropic"]);
+    expect(await show({ aiProvider: "direct", photoReaders: "sonnet+gemini" })).toEqual(["Anthropic", "Google"]);
+    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+haiku" })).toEqual(["OpenRouter", "Google a Amazon"]);
+    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toEqual(["OpenRouter", "Google a Amazon", "Microsoft"]);
+    expect(await show({ processorsFail: true })).toEqual(["OpenRouter", "Google a Amazon", "Microsoft", "Anthropic", "Google"]);
+  });
 
-    act(() => root.unmount());
-    root = createRoot(host);
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+gemini" }));
+  it("claims no contract of ours with OpenRouter or the hosts behind it", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
     await render(<Privacy />);
-    expect(text()).toContain("Google");
+    const bulletOf = (name: string) => [...host.querySelectorAll("li")].find((li) => li.querySelector("strong")?.textContent === name)!.textContent!;
+    expect(bulletOf("OpenRouter")).toContain("součástí jeho zveřejněných podmínek");
+    for (const name of ["Google a Amazon", "Microsoft"]) expect(bulletOf(name)).not.toContain("součástí smlouvy o zpracování");
   });
 });
 

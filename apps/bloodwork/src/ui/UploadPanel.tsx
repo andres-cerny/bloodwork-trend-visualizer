@@ -26,7 +26,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ApiError, type Budget, extract, isFatalApiError } from "@bw/api-client";
-import { processorPhrase, RETENTION_NOTE, useTurnstile } from "@bw/ui-kit";
+import { processorPhrase, retentionNote, useTurnstile, type Processors } from "@bw/ui-kit";
 import {
   isPrintedOnPage,
   type LabReport,
@@ -142,7 +142,7 @@ interface Props {
   frozen: boolean;
   maxPages: number;
   /** The reader pair /api/status reports, or null while it is unknown. */
-  photoReaders: string | null;
+  processors: Processors;
   /**
    * A report, republished on every page that lands. `done` marks the last
    * call for that document — the identity guard needs it to tell "we have not
@@ -153,7 +153,7 @@ interface Props {
   onUnlock: () => void;
 }
 
-export default function UploadPanel({ registry, frozen, maxPages, photoReaders, onReport, onBudget, onUnlock }: Props) {
+export default function UploadPanel({ registry, frozen, maxPages, processors, onReport, onBudget, onUnlock }: Props) {
   const { boxRef, ready, available, error: gateError } = useTurnstile(
     import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined,
     onUnlock,
@@ -657,7 +657,7 @@ export default function UploadPanel({ registry, frozen, maxPages, photoReaders, 
       <p className="muted" style={{ margin: "9px 0 0" }}>
         PDF i fotka se čtou ve vašem prohlížeči. Obrázky stránek —{" "}
         <strong>včetně hlavičky se jménem a rodným číslem</strong> — se posílají
-        k přepisu {processorPhrase(photoReaders)}. {RETENTION_NOTE}
+        k přepisu {processorPhrase(processors)}. {retentionNote(processors)}
       </p>
     </>
   );

@@ -86,9 +86,10 @@ export interface Reader {
    * untouched. `mistral` is not an LLM call at all — it is the OCR layout
    * parser, priced per page rather than per token (mistral.ts). The last
    * three are the free-tier chat endpoints (openai_compat.ts); `mistral-chat`
-   * is Mistral's LLM, not its OCR.
+   * is Mistral's LLM, not its OCR. `openrouter` is any model of
+   * packages/agent/core/src/openrouter.ts, sent by the Worker's own functions.
    */
-  provider?: "anthropic" | "google" | "mistral" | "cloudflare" | "groq" | "mistral-chat";
+  provider?: "anthropic" | "google" | "mistral" | "cloudflare" | "groq" | "mistral-chat" | "openrouter";
   /** Gemini only: how many tokens the image is worth to the model (gemini.ts). */
   mediaResolution?: "high" | "ultra_high";
 }

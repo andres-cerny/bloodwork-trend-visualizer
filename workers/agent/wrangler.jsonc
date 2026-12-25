@@ -41,6 +41,12 @@
     // csm-portal is the patient app — gated even though its routes cost
     // nothing, because it serves the one real record.
     "TURNSTILE_HOSTNAMES": "bloodwork-chat.andres-cerny.workers.dev,bloodwork-demo.andres-cerny.workers.dev,csm-portal.andres-cerny.workers.dev,bloodwork-chat-a.andres-cerny.workers.dev,bloodwork-chat-r1.andres-cerny.workers.dev,bloodwork-chat-r2.andres-cerny.workers.dev,bloodwork-chat-r3.andres-cerny.workers.dev",
+    // Which route every model call takes. "openrouter" needs OPENROUTER_API_KEY
+    // and no other AI key; "direct" is the way back and needs ANTHROPIC_API_KEY back.
+    // A misspelt value or a missing key stops the calls (503) rather than
+    // taking the other route, because /api/status and the privacy copy render
+    // from this. docs/openrouter.md.
+    "AI_PROVIDER": "openrouter",
     "BUDGET_USD_LIMIT": "40",
     "CLINICAL_USD_LIMIT": "10",
     "SESSION_TTL_SECONDS": "1800"
@@ -48,5 +54,6 @@
 
   "observability": { "enabled": true }
 
-  // Secrets: ANTHROPIC_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET
+  // Secrets: OPENROUTER_API_KEY (ANTHROPIC_API_KEY on the direct route),
+  // TURNSTILE_SECRET_KEY, SESSION_SECRET
 }

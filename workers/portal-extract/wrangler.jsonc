@@ -37,6 +37,13 @@
     // the second opinion — Ondřej's call was to keep two readers.
     "MAX_PAGES_PER_SESSION": "30",
     "SESSION_TTL_SECONDS": "1800",
+    // Which route every model call takes. "openrouter" needs OPENROUTER_API_KEY
+    // and no other AI key; "direct" is the way back and needs Anthropic's
+    // and Google's keys back.
+    // A misspelt value or a missing key stops the calls (503) rather than
+    // taking the other route, because /api/status and the privacy copy render
+    // from this. docs/openrouter.md.
+    "AI_PROVIDER": "openrouter",
     // Sonnet 5 with Gemini 3.8 Flash on the image path, Ondřej's call on
     // 2026-09-09 after the demo ran it. Measured over 133 simulated
     // photographs and 3,585 rows: this pair confirms 3,583 with five rows
@@ -48,12 +55,17 @@
     // being written by hand, precisely so a change here cannot leave the
     // promise behind. The text path is untouched: its characters come from
     // the file, and one variable back to sonnet+haiku reverses this.
+    //
+    // That measurement is the direct route's. Through OpenRouter the second
+    // seat is GPT-6 Luna on Microsoft's servers, because no Gemini endpoint
+    // there is free of retention; measured in docs/openrouter.md.
     "PHOTO_READERS": "sonnet+gemini"
   },
 
   "observability": { "enabled": true }
 
-  // Secrets: ANTHROPIC_API_KEY, SESSION_SECRET (the SAME string as
+  // Secrets: OPENROUTER_API_KEY (on the direct route instead:
+  // ANTHROPIC_API_KEY and GEMINI_API_KEY), SESSION_SECRET (the SAME string as
   // moje-krev-portal's EXTRACT_SESSION_SECRET — that pairing is Phase 3),
   // TURNSTILE_SECRET_KEY (any placeholder; the session route is unused).
 }
