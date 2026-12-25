@@ -34,10 +34,10 @@ describe("who is named", () => {
     );
     expect(processorPhrase({ aiProvider: "direct", photoReaders: "sonnet+haiku" })).toBe("na Anthropic API");
     expect(processorPhrase({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toBe(
-      "přes společnost OpenRouter na servery Googlu nebo Amazonu, u fotografií a skenů také na servery Microsoftu",
+      "přes společnost OpenRouter na servery Amazonu nebo Googlu, u fotografií a skenů také na servery Microsoftu",
     );
     expect(processorPhrase({ aiProvider: "openrouter", photoReaders: "sonnet+haiku" })).toBe(
-      "přes společnost OpenRouter na servery Googlu nebo Amazonu",
+      "přes společnost OpenRouter na servery Amazonu nebo Googlu",
     );
   });
 

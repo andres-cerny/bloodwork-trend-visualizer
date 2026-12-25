@@ -34,7 +34,7 @@ export interface Processors {
 /** Whether pages may go to Anthropic's own API. */
 export const sendsToAnthropic = (p: Processors): boolean => p.aiProvider !== "openrouter";
 
-/** Whether pages may go through OpenRouter, and so to Google's or Amazon's servers. */
+/** Whether pages may go through OpenRouter, and so to Amazon's or Google's servers. */
 export const sendsToOpenRouter = (p: Processors): boolean => p.aiProvider !== "direct";
 
 /**
@@ -58,7 +58,7 @@ export const sendsToMicrosoft = (p: Processors): boolean => sendsToOpenRouter(p)
  */
 export function processorPhrase(p: Processors): string {
   const anthropic = sendsToAnthropic(p) ? "na Anthropic API" : null;
-  const openRouter = sendsToOpenRouter(p) ? "přes společnost OpenRouter na servery Googlu nebo Amazonu" : null;
+  const openRouter = sendsToOpenRouter(p) ? "přes společnost OpenRouter na servery Amazonu nebo Googlu" : null;
   const google = sendsToGoogle(p) ? "na Google Gemini API" : null;
   const microsoft = sendsToMicrosoft(p) ? "na servery Microsoftu" : null;
   const text = [anthropic, openRouter].filter(Boolean).join(", nebo ");

@@ -10,7 +10,7 @@
  * whatever the caller wrote. `tests/guards/openrouter-zdr.test.ts` drives
  * every model path of both Workers and fails if one request leaves without it.
  *
- * `only` names the companies that may run each model. ZDR alone would let
+ * `only` holds the hosts that may run each model. ZDR alone would let
  * OpenRouter pick any host that qualifies, today's or next month's, and the
  * privacy page names companies — so the list the page renders and the list the
  * request carries are held together by that same guard.
@@ -24,8 +24,13 @@ import Anthropic from "@anthropic-ai/sdk";
 /** The SDK appends /v1/messages. Hardcoded: no caller and no env var moves it. */
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api";
 
-/** Zero-retention hosts of Claude. Anthropic's own endpoint retains, so it is not one. */
-const CLAUDE_HOSTS = ["google-vertex", "amazon-bedrock"] as const;
+/**
+ * Zero-retention hosts of Claude, in the order they are tried. Anthropic's own
+ * endpoint retains, so it is not one. The order is for the prompt cache, which
+ * each host keeps for itself: left to alternate, 8 pages read the cached
+ * prompt 4–6 times and with Amazon first 7 times, at the same speed.
+ */
+const CLAUDE_HOSTS = ["amazon-bedrock", "google-vertex"] as const;
 
 /**
  * This repo's model names → OpenRouter's, with the hosts allowed to run each.
@@ -73,7 +78,7 @@ export function openRouterBody(body: Record<string, unknown>): Record<string, un
     ...body,
     ...(forced ? { tools: tools.map((t) => ({ ...t, strict: true })) } : {}),
     model: entry.id,
-    provider: { zdr: true, data_collection: "deny", only: [...entry.hosts] },
+    provider: { zdr: true, data_collection: "deny", only: [...entry.hosts], order: [...entry.hosts] },
   };
 }
 

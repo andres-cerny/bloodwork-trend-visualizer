@@ -11,7 +11,7 @@ describe("openRouterBody", () => {
     expect(out).toEqual({
       model: "anthropic/claude-haiku-5.5",
       max_tokens: 5,
-      provider: { zdr: true, data_collection: "deny", only: ["google-vertex", "amazon-bedrock"] },
+      provider: { zdr: true, data_collection: "deny", only: ["amazon-bedrock", "google-vertex"], order: ["amazon-bedrock", "google-vertex"] },
     });
   });
 

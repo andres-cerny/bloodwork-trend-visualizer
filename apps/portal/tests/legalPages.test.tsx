@@ -105,7 +105,7 @@ describe("no page names a processor from memory", () => {
   it("the landing names OpenRouter and the hosts behind it, and what they keep, when the deployment runs through it", async () => {
     vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
     await render(<LandingPage onDone={() => {}} />);
-    expect(text()).toContain("přes společnost OpenRouter na servery Googlu nebo Amazonu, u fotografií a skenů také na servery Microsoftu");
+    expect(text()).toContain("přes společnost OpenRouter na servery Amazonu nebo Googlu, u fotografií a skenů také na servery Microsoftu");
     expect(text()).toContain("po zpracování se běžně neukládají; výjimkou");
     expect(text()).not.toContain("Anthropic");
   });
@@ -130,13 +130,13 @@ describe("no page names a processor from memory", () => {
       root = createRoot(host);
       vi.stubGlobal("fetch", fakeFetch(answers));
       await render(<Privacy />);
-      return bullets().filter((b) => ["Anthropic", "Google", "OpenRouter", "Google a Amazon", "Microsoft"].includes(b ?? ""));
+      return bullets().filter((b) => ["Anthropic", "Google", "OpenRouter", "Amazon a Google", "Microsoft"].includes(b ?? ""));
     };
     expect(await show({ aiProvider: "direct", photoReaders: "sonnet+haiku" })).toEqual(["Anthropic"]);
     expect(await show({ aiProvider: "direct", photoReaders: "sonnet+gemini" })).toEqual(["Anthropic", "Google"]);
-    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+haiku" })).toEqual(["OpenRouter", "Google a Amazon"]);
-    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toEqual(["OpenRouter", "Google a Amazon", "Microsoft"]);
-    expect(await show({ processorsFail: true })).toEqual(["OpenRouter", "Google a Amazon", "Microsoft", "Anthropic", "Google"]);
+    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+haiku" })).toEqual(["OpenRouter", "Amazon a Google"]);
+    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toEqual(["OpenRouter", "Amazon a Google", "Microsoft"]);
+    expect(await show({ processorsFail: true })).toEqual(["OpenRouter", "Amazon a Google", "Microsoft", "Anthropic", "Google"]);
   });
 
   it("claims no contract of ours with OpenRouter or the hosts behind it", async () => {
@@ -144,7 +144,7 @@ describe("no page names a processor from memory", () => {
     await render(<Privacy />);
     const bulletOf = (name: string) => [...host.querySelectorAll("li")].find((li) => li.querySelector("strong")?.textContent === name)!.textContent!;
     expect(bulletOf("OpenRouter")).toContain("součástí jeho zveřejněných podmínek");
-    for (const name of ["Google a Amazon", "Microsoft"]) expect(bulletOf(name)).not.toContain("součástí smlouvy o zpracování");
+    for (const name of ["Amazon a Google", "Microsoft"]) expect(bulletOf(name)).not.toContain("součástí smlouvy o zpracování");
   });
 });
 

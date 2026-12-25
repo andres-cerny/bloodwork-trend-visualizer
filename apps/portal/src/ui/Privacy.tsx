@@ -165,9 +165,9 @@ export default function Privacy() {
               zveřejněných podmínek.
             </li>
             <li>
-              <strong>Google a Amazon</strong> — na jejich serverech (Google Cloud, Amazon Web
-              Services) běží model Claude, který stránku pro OpenRouter přečte. Stránku dostane
-              jeden z nich, nebo oba. Sídlo: USA; servery mohou být i jinde mimo EU. Jsou to
+              <strong>Amazon a Google</strong> — na jejich serverech (Amazon Web Services, Google
+              Cloud) běží model Claude, který stránku pro OpenRouter přečte. Běžně ji dostane
+              Amazon, a když neodpoví, Google. Sídlo: USA; servery mohou být i jinde mimo EU. Jsou to
               dodavatelé OpenRouteru; vlastní smlouvu s nimi pro tento účel nemáme.
             </li>
           </>
