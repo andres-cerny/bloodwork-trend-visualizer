@@ -78,8 +78,11 @@ export async function startApp(port: number): Promise<Harness> {
   // The app has its own vite config now, and `npx vite preview` from the repo
   // root would find none — it would serve the root directory as a static tree.
   const server: ChildProcess = spawn(
-    "npx",
-    ["vite", "preview", "--config", "apps/bloodwork/vite.config.ts", "--port", String(port)],
+    // Vite itself, not npx: stop() must reach the server. Killing the npx in
+    // front of it left the server on its port, where the next suite found it
+    // and tested the wrong app.
+    "node_modules/.bin/vite",
+    ["preview", "--config", "apps/bloodwork/vite.config.ts", "--port", String(port), "--strictPort"],
     {
       stdio: "ignore",
       detached: false,
