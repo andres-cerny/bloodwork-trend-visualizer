@@ -173,9 +173,12 @@ summary at the top of [the loop's playbook](plans/model-loop.md).
 Cloudflare builds this repo itself (Workers Builds, connected to the Worker
 `moje-krev` only, branch `main`, no builds for other branches). Its deploy
 command is `npm run release:moje-krev`: the database check, tests, typecheck,
-then extract, API and shell in that order. The key it uses stays at
-Cloudflare and needs D1 read besides the usual rights, or the database
-check stops every release. The demos are not part of it. The script removes two variables
+then extract, API and shell in that order. Its key, `moje-krev build
+token`, stays at Cloudflare and was cut down on 2026-12-26 to what a release
+needs: Workers Scripts edit, D1 read (without it the database check stops
+every release), Account Settings read, and the two user reads. A release that
+starts to need more, such as a custom domain, needs that right added first.
+The demos are not part of it. The script removes two variables
 Cloudflare sets (`WRANGLER_CI_OVERRIDE_NAME`, `WRANGLER_CI_MATCH_TAG`):
 with them, all three uploads would land on `moje-krev`, over the app.
 
