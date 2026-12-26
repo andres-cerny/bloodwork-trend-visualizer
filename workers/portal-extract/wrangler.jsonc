@@ -48,7 +48,14 @@
     // being written by hand, precisely so a change here cannot leave the
     // promise behind. The text path is untouched: its characters come from
     // the file, and one variable back to sonnet+haiku reverses this.
-    "PHOTO_READERS": "sonnet+gemini"
+    "PHOTO_READERS": "sonnet+gemini",
+    // Live since 2026-10-26, until 2026-12-26 only as --var flags typed at
+    // deploy time, so a plain deploy switched them off. What each does:
+    // docs/plans/model-loop.md. Their other half is the four VITE_ switches
+    // in the root package.json, script deploy:portal.
+    "MODEL_PRIMARY": "claude-sonnet-5-5",
+    "MODEL_MAP": "claude-haiku-5-5",
+    "MAP_MODE": "codes-retry"
   },
 
   "observability": { "enabled": true }
