@@ -168,6 +168,26 @@ cd ../.. && npm run check:schema
 The settings it adds are all off until set; the order to turn them on is the
 summary at the top of [the loop's playbook](plans/model-loop.md).
 
+## A merge into main goes live
+
+Cloudflare builds this repo itself (Workers Builds, connected to the Worker
+`moje-krev` only, branch `main`, no builds for other branches). Its deploy
+command is `npm run release:moje-krev`: the database check, tests, typecheck,
+then extract, API and shell in that order. The key it uses stays at
+Cloudflare and needs D1 read besides the usual rights, or the database
+check stops every release. The demos are not part of it. The script removes two variables
+Cloudflare sets (`WRANGLER_CI_OVERRIDE_NAME`, `WRANGLER_CI_MATCH_TAG`):
+with them, all three uploads would land on `moje-krev`, over the app.
+
+**A migration still goes first, by hand, before the merge** (export the
+database, then the `wrangler d1 execute` line). If one is missing,
+`check:schema` stops the release and the live version stays as it is.
+
+The switches that are on live are in the repo: three in
+`workers/portal-extract/wrangler.jsonc`, four in the script `deploy:portal`. `VITE_TURNSTILE_SITE_KEY` (step 3) is
+not: Cloudflare has no `.env`, so set it there as a build variable.
+To go back, `npx wrangler rollback` in the folder of the worker concerned.
+
 ## What is deliberately not done
 
 - Mail, Turnstile, Telegram and Stripe are all **off by default** and each
