@@ -174,7 +174,8 @@ Cloudflare builds this repo itself (Workers Builds, connected to the Worker
 `moje-krev` only, branch `main`, no builds for other branches). Its deploy
 command is `npm run release:moje-krev`: the database check, tests, typecheck,
 then extract, API and shell in that order. The key it uses stays at
-Cloudflare. The demos are not part of it. The script removes two variables
+Cloudflare and needs D1 read besides the usual rights, or the database
+check stops every release. The demos are not part of it. The script removes two variables
 Cloudflare sets (`WRANGLER_CI_OVERRIDE_NAME`, `WRANGLER_CI_MATCH_TAG`):
 with them, all three uploads would land on `moje-krev`, over the app.
 
