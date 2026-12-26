@@ -174,14 +174,17 @@ Cloudflare builds this repo itself (Workers Builds, connected to the Worker
 `moje-krev` only, branch `main`, no builds for other branches). Its deploy
 command is `npm run release:moje-krev`: the database check, tests, typecheck,
 then extract, API and shell in that order. The key it uses stays at
-Cloudflare. The demos are not part of it.
+Cloudflare. The demos are not part of it. The script removes two variables
+Cloudflare sets (`WRANGLER_CI_OVERRIDE_NAME`, `WRANGLER_CI_MATCH_TAG`):
+with them, all three uploads would land on `moje-krev`, over the app.
 
 **A migration still goes first, by hand, before the merge** (export the
 database, then the `wrangler d1 execute` line). If one is missing,
 `check:schema` stops the release and the live version stays as it is.
 
 The switches that are on live are in the repo: three in
-`workers/portal-extract/wrangler.jsonc`, four in the script `deploy:portal`.
+`workers/portal-extract/wrangler.jsonc`, four in the script `deploy:portal`. `VITE_TURNSTILE_SITE_KEY` (step 3) is
+not: Cloudflare has no `.env`, so set it there as a build variable.
 To go back, `npx wrangler rollback` in the folder of the worker concerned.
 
 ## What is deliberately not done
