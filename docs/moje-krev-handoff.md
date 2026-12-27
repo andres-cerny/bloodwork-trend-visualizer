@@ -20,7 +20,7 @@ browser login and to paste the two API keys; it never commits a secret.
 git clone https://github.com/andres-cerny/bloodwork-trend-visualizer.git
 cd bloodwork-trend-visualizer
 git checkout claude/bloodwork-visualizer-planning-kn3vv5
-claude "Set up Moje krev end to end per docs/moje-krev-handoff.md: (1) npm install, copy workers/portal/.dev.vars.example to .dev.vars, run npm test, then prove the local loop — apply schema.sql to local D1, insert a sign-up code, start the API worker, register via curl with e-mail and password and confirm the cookie reads /api/me. (2) Run npx wrangler login and wait for me to finish the browser step. (3) Create the D1 database moje-krev and KV namespace moje-krev-budget, paste the returned ids into workers/portal/wrangler.jsonc and workers/portal-extract/wrangler.jsonc, apply schema.sql --remote. (4) Secrets — moje-krev-portal gets a randomly generated SESSION_SECRET; moje-krev-extract gets ANTHROPIC_API_KEY (ask me to paste it), its own randomly generated SESSION_SECRET, and a placeholder TURNSTILE_SECRET_KEY. (5) npm run deploy:moje-krev. (6) Mint one sign-up link via tools/scripts/moje-krev-invites.mjs 1 Andres --apply and print it. (7) Commit ONLY the wrangler.jsonc id changes and push to this branch. Never put a secret in a file, commit, or chat log."
+claude "Set up Moje krev end to end per docs/moje-krev-handoff.md: (1) npm install, copy workers/portal/.dev.vars.example to .dev.vars, run npm test, then prove the local loop — apply schema.sql to local D1, insert a sign-up code, start the API worker, register via curl with e-mail and password and confirm the cookie reads /api/me. (2) Run npx wrangler login and wait for me to finish the browser step. (3) Create the D1 database moje-krev and KV namespace moje-krev-budget, paste the returned ids into workers/portal/wrangler.jsonc and workers/portal-extract/wrangler.jsonc, apply schema.sql --remote. (4) Secrets — moje-krev-portal gets a randomly generated SESSION_SECRET; moje-krev-extract gets ANTHROPIC_API_KEY (ask me to paste it), its own randomly generated SESSION_SECRET, and a placeholder TURNSTILE_SECRET_KEY. (5) The API and the app bind each other and neither exists yet, so take the SHELL entry out of workers/portal/wrangler.jsonc, npm run deploy:moje-krev, put the entry back, npm run deploy:portal-api. (6) Mint one sign-up link via tools/scripts/moje-krev-invites.mjs 1 Andres --apply and print it. (7) Commit ONLY the wrangler.jsonc id changes and push to this branch. Never put a secret in a file, commit, or chat log."
 ```
 
 (Already cloned? Start from the `git checkout` line, after
@@ -140,7 +140,11 @@ npx wrangler secret put SESSION_SECRET       # = the portal's EXTRACT_SESSION_SE
 npx wrangler secret put TURNSTILE_SECRET_KEY # any placeholder; route unused
 
 cd ../..
+# The API and the app bind each other. On a fresh account take the SHELL entry
+# out of workers/portal/wrangler.jsonc for this first deploy, or it stops here:
 npm run deploy:moje-krev                      # extract → portal API → shell, in order
+# then put the entry back:
+npm run deploy:portal-api
 node tools/scripts/moje-krev-invites.mjs 1 "Andres" --apply    # prints the link to send
 ```
 

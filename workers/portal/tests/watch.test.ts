@@ -146,7 +146,8 @@ describe("the app and the extractor", () => {
     await runWatch(env, NOW);
     expect(fetch).not.toHaveBeenCalled();
     // And the deployed Worker has the binding: without it the check is off.
-    const config = readFileSync(join(import.meta.dirname, "../wrangler.jsonc"), "utf-8");
+    // Without the comments, so that a commented-out entry counts as missing.
+    const config = readFileSync(join(import.meta.dirname, "../wrangler.jsonc"), "utf-8").replace(/\/\/[^\n]*/g, "");
     expect(config).toMatch(/"binding":\s*"SHELL",\s*"service":\s*"moje-krev"/);
   });
 

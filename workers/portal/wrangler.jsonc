@@ -32,7 +32,7 @@
   // string as moje-krev-extract's SESSION_SECRET.
   //
   // SHELL is the app itself (apps/portal), for the scheduled check alone: it
-  // asks the whole chain, shell → this worker → extractor. A binding, because
+  // asks the app and, through it, this worker's API. A binding, because
   // Cloudflare refuses a Worker the workers.dev addresses of its own account
   // (404, error 1042). The two Workers name each other, so on a fresh account
   // the very first deploy of this one goes without the SHELL entry.

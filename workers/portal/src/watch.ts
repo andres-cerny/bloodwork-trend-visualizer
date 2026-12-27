@@ -6,8 +6,9 @@
  * questions, each answered from what a Worker can actually see:
  *
  *   1. The shell, through the SHELL service binding. GET `/` and
- *      `/api/processors` — the second goes shell → this worker → extractor,
- *      so a 200 there is the whole chain answering, not a static page.
+ *      `/api/processors` — the second goes shell → this worker, so a 200
+ *      there is the API answering, not a static page. (It answers 200 without
+ *      the extractor too; that one has its own question below.)
  *      Anything but 200 on either is „aplikace neodpovídá".
  *      Not over the public address: a Worker that fetches a workers.dev
  *      address of its own account gets 404, error 1042, from Cloudflare.
