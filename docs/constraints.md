@@ -315,7 +315,7 @@ like a markdown file, and refused it again when the page negotiated.
 ### More than one processor, and which ones is a setting
 
 Patient data never leaves the machine **except to the model APIs in use**, and
-which those are is `AI_PROVIDER`. Through OpenRouter (deployed) every request
+which those are is `AI_PROVIDER`. Through OpenRouter every request
 goes to zero-retention hosts only: Amazon or Google for Claude, Microsoft for
 the second reader of a page image; the rule, its proof and the measurements are
 in [openrouter.md](openrouter.md). On the direct route the text path sends

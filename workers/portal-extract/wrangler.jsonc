@@ -43,7 +43,11 @@
     // A misspelt value or a missing key stops the calls (503) rather than
     // taking the other route, because /api/status and the privacy copy render
     // from this. docs/openrouter.md.
-    "AI_PROVIDER": "openrouter",
+    //
+    // Still "direct": a merge into main goes live by itself, and the switch
+    // needs its secret, the approved privacy text and the e-mail to users
+    // first. It is its own small change: docs/openrouter.md, "Switching".
+    "AI_PROVIDER": "direct",
     // Sonnet 5 with Gemini 3.8 Flash on the image path, Ondřej's call on
     // 2026-09-09 after the demo ran it. Measured over 133 simulated
     // photographs and 3,585 rows: this pair confirms 3,583 with five rows
@@ -59,7 +63,14 @@
     // That measurement is the direct route's. Through OpenRouter the second
     // seat is GPT-6 Luna on Microsoft's servers, because no Gemini endpoint
     // there is free of retention; measured in docs/openrouter.md.
-    "PHOTO_READERS": "sonnet+gemini"
+    "PHOTO_READERS": "sonnet+gemini",
+    // Live since 2026-10-26, until 2026-12-26 only as --var flags typed at
+    // deploy time, so a plain deploy switched them off. What each does:
+    // docs/plans/model-loop.md. Their other half is the four VITE_ switches
+    // in the root package.json, script deploy:portal.
+    "MODEL_PRIMARY": "claude-sonnet-5-5",
+    "MODEL_MAP": "claude-haiku-5-5",
+    "MAP_MODE": "codes-retry"
   },
 
   "observability": { "enabled": true }

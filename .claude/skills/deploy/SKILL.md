@@ -56,7 +56,7 @@ Each app target builds, then runs `check-bundle.mjs` against its own dist.
 
 **Changing `AI_PROVIDER` turns the order round:** the apps that show the privacy
 copy first, the extractors last ([docs/openrouter.md](../../../docs/openrouter.md),
-"Switching").
+"Switching"). Moje krev goes live by a merge, extractor first, so there it takes two merges.
 
 On the **first** deploy of the split, `/api/*` is briefly 5xx between the
 capability workers landing and the shells picking them up. Say so before

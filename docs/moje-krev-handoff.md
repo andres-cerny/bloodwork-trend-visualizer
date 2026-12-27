@@ -85,7 +85,8 @@ stranu se nepodařilo přečíst".
 both workers, and the service binding resolves between them:
 
 ```sh
-# workers/portal-extract/.dev.vars (git-ignored): OPENROUTER_API_KEY, plus
+# workers/portal-extract/.dev.vars (git-ignored): AI_PROVIDER=openrouter and
+# OPENROUTER_API_KEY (or neither, and the two direct keys), plus
 # SESSION_SECRET=local-dev-secret-change-me and
 # TURNSTILE_SECRET_KEY=unused. The portal's .dev.vars adds
 # EXTRACT_SESSION_SECRET=local-dev-secret-change-me — the same string.

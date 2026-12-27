@@ -2,7 +2,7 @@
 
 `AI_PROVIDER` on each capability Worker picks the route of every model call:
 
-| | `openrouter` (deployed) | `direct` (the way back) |
+| | `openrouter` (the demos) | `direct` (Moje krev until its switch; the way back) |
 |---|---|---|
 | Secrets | `OPENROUTER_API_KEY` | `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY` in the extractor |
 | Claude runs at | Amazon, or Google when Amazon does not answer | Anthropic |
@@ -111,10 +111,30 @@ serves both routes; its fee is on buying credits.
 
 ## Switching
 
-To OpenRouter, and in this order: the apps that show the privacy copy first,
-the extractor last. An app from before the switch would name Anthropic and
-Google over a deployment that sends pages elsewhere; the new app over the old
-extractor names every company, which is allowed.
+An app from before this change would name Anthropic and Google over a deployment
+that sends pages elsewhere. So the app that can name the new companies has to be
+live before the extractor uses them; the new app over the old extractor names
+every company, which is allowed.
+
+**Moje krev**, where a merge into main goes live and uploads the extractor
+*first* (`release:moje-krev`), takes two merges:
+
+1. This change with `"AI_PROVIDER": "direct"` in
+   `workers/portal-extract/wrangler.jsonc`. No new secret is needed and pages
+   go where they went before. `/api/processors` then says
+   `"aiProvider":"direct"` and the privacy page names Anthropic and Google.
+2. `npx wrangler secret put OPENROUTER_API_KEY -c workers/portal-extract/wrangler.jsonc`.
+   Unused until step 4.
+3. The e-mail to every account, which section 10 of the privacy page promises.
+4. A second change: `"AI_PROVIDER": "openrouter"` and the new `LEGAL_VERSION`
+   (`apps/portal/src/ui/legal.tsx`). The page renders the companies from the
+   extractor's answer, so its text changes with the extractor, not after it;
+   only the date on top follows with the app, the last of the three uploads.
+   Without the secret of step 2 no page can be read (503).
+
+**The demos** go up by hand and already say `"openrouter"`: `OPENROUTER_API_KEY`
+on both Workers, then the apps (`deploy:bloodwork`, `deploy:chat`), then
+`deploy:agent` and `deploy:extract`.
 
 Back: put the direct secrets back, set `AI_PROVIDER` to `"direct"` in
 `workers/{agent,extract,portal-extract}/wrangler.jsonc` (or
