@@ -30,7 +30,7 @@ disabled, and no web search, plugin or hosted tool is used.
 | Zero-retention routing | `provider.zdr: true` on every request, stamped by `openRouterBody` (`packages/agent/core/src/openrouter.ts`); and a guardrail on the two keys that also excludes "Safety Retention" endpoints |
 | No hosted tools or plugins | `openRouterBody` throws on them |
 | Prompt logging off, no data discount | account settings, readable with the management key: `GET /api/v1/workspaces`, `is_observability_io_logging_enabled` and `is_data_discount_logging_enabled` both `false` (2026-12-27). Look again before the switch |
-| Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25). **Not confirmed yet**; needed before the first real page |
+| Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25). **Not confirmed**: the operator decided on 2026-12-27 to switch without it. The privacy page therefore says that answers may be kept for up to 48 hours |
 
 `tests/guards/openrouter-zdr.test.ts` drives every model path of both Workers
 over a stubbed network, retries and streams included, and fails if one request
@@ -129,7 +129,8 @@ every company, which is allowed.
    Unused until step 4.
 3. The e-mail to every account, which section 10 of the privacy page promises.
    It names the day and carries the new text: until step 4 the page shows the
-   old one.
+   old one. (Left out for the switch of 2026-12-27: the operator approved the
+   text and decided that nobody has to be told separately.)
 4. A second change: `"AI_PROVIDER": "openrouter"` and the new `LEGAL_VERSION`
    (`apps/portal/src/ui/legal.tsx`). The page renders the companies from the
    extractor's answer, so its text changes with the extractor, not after it;

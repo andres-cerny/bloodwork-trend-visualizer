@@ -8,7 +8,7 @@
  * medical record.
  *
  * The draft banner and the operator placeholder were the two things Ondřej
- * filled when he approved the texts on 20. 9. 2026: `LEGAL_DRAFT` went to
+ * filled when he first approved the texts, on 20. 9. 2026: `LEGAL_DRAFT` went to
  * false and `OPERATOR` got the real identity. To mark a revision as a draft
  * again, flip the flag back — both pages then say so at the top.
  */
@@ -34,10 +34,8 @@ export const OPERATOR = {
 } as const;
 
 /**
- * The date shown as the texts' version, on both legal pages.
- *
- * TO SET ON THE DAY OF THE SWITCH to OpenRouter, before the merge: the same
- * day the e-mail to users names (docs/openrouter.md, "Switching").
+ * The date shown as the texts' version, on both legal pages; the day the
+ * operator approved them. Shown only: no account's consent depends on it.
  */
 export const LEGAL_VERSION = "27. 12. 2026";
 

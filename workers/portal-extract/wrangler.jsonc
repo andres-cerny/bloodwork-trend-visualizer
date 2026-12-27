@@ -44,9 +44,9 @@
     // taking the other route, because /api/status and the privacy copy render
     // from this. docs/openrouter.md.
     //
-    // A merge into main goes live by itself. Before this one: the OpenRouter
-    // account settings, the secret on this Worker, the approved privacy text,
-    // the e-mail to users (docs/openrouter.md, "Switching").
+    // A merge into main goes live by itself, so the secret has to be on this
+    // Worker before the merge that says "openrouter" (docs/openrouter.md,
+    // "Switching").
     "AI_PROVIDER": "openrouter",
     // Sonnet 5 with Gemini 3.8 Flash on the image path, Ondřej's call on
     // 2026-09-09 after the demo ran it. Measured over 133 simulated
