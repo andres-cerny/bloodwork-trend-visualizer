@@ -22,6 +22,10 @@ describe("which refusals end a batch", () => {
     expect(isFatalApiError(new ApiError("x", "ai_not_configured", 503))).toBe(false);
     expect(isRetryablePage(new ApiError("x", "ai_not_configured", 503))).toBe(false);
     expect(isRetryablePage(new ApiError("x", "unavailable", 503))).toBe(true);
+    // The AI key's limit in the middle of a document: a failed page like any
+    // other, so the pages already read are kept. Fatal would throw them away.
+    expect(isFatalApiError(new ApiError("x", "provider_budget", 502))).toBe(false);
+    expect(isRetryablePage(new ApiError("x", "provider_budget", 502))).toBe(false);
   });
 
   it("retries what a second try can fix, and nothing refused on purpose", () => {

@@ -71,6 +71,15 @@ describe("reading a document", () => {
     expect(calls.extract).toBe(1);
   });
 
+  it("keeps the pages already read when the AI key's limit is reached in the middle", async () => {
+    extractAnswers = [ok, async () => Promise.reject(new ApiError("Rozpočet na AI funkce je vyčerpaný.", "provider_budget", 502))];
+    const two = [page, { ...page, pageNum: 2 }] as never[];
+    const out = await extractReport("r1", { ...prepared, pages: two }, two, new Registry([]), () => {});
+    expect(out.report.id).toBe("r1");
+    expect(JSON.stringify(out)).toContain("Rozpočet na AI funkce je vyčerpaný.");
+    expect(calls.release).toBe(0);
+  });
+
   it("gives the document back when every page failed, and says it did", async () => {
     extractAnswers = [0, 1, 2].map(() => async () => Promise.reject(new ApiError("Služba je dočasně nedostupná.", "unknown", 503)));
     const e = await extractReport("r1", prepared, [page as never], new Registry([]), () => {}).catch((x) => x);

@@ -692,8 +692,8 @@ describe("AI_PROVIDER", () => {
 });
 
 /**
- * The key may have a monthly limit below the ledger's ceiling. Reaching it is
- * answered like a full ledger, so a client stops: "try again" sent every page
+ * The key may have a monthly limit below the ledger's ceiling. Reaching it has
+ * its own code, on which the demo's client stops: "try again" sent every page
  * of every file into the same refusal, and each one used up page allowance.
  */
 describe("a key whose limit is reached", () => {
@@ -710,20 +710,21 @@ describe("a key whose limit is reached", () => {
   it("says the budget is used up, on a page, on a stream and on a mapping call", async () => {
     refuse(403, LIMIT);
     for (const res of [await send("/api/extract", PAGE), await send("/api/map", { names: [{ rawName: "S_X" }], catalog: [{ id: "x", name: "X", unit: "" }] })]) {
-      expect(res.status).toBe(402);
+      expect(res.status).toBe(502);
       const text = await res.text();
-      expect(JSON.parse(text)).toMatchObject({ error: "budget_exhausted", budget: { frozen: true } });
+      expect(JSON.parse(text)).toMatchObject({ error: "provider_budget" });
       expect(text).not.toMatch(/openrouter|user_abc|limit exceeded/i);
     }
     const lines = (await (await send("/api/extract", { ...PAGE, stream: true })).text()).trim().split("\n").map((l) => JSON.parse(l));
-    expect(lines.at(-1)).toMatchObject({ type: "error", error: "budget_exhausted" });
+    expect(lines.at(-1)).toMatchObject({ type: "error", error: "provider_budget" });
   });
 
   it("does so without credit too, and leaves every other refusal as it was", async () => {
     refuse(402, "Insufficient credits");
-    expect((await send("/api/extract", PAGE)).status).toBe(402);
+    const code = async () => ((await (await send("/api/extract", PAGE)).json()) as any).error;
+    expect(await code()).toBe("provider_budget");
     refuse(403, "Forbidden");
-    expect((await send("/api/extract", PAGE)).status).toBe(502);
+    expect(await code()).toBe("extraction_failed");
   });
 });
 
