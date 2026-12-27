@@ -23,7 +23,7 @@ import {
   verifyTurnstile,
 } from "@bw/gate";
 import { aiUnavailable, guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
-import { aiAccess, priceUsd, type AiAccess } from "@bw/agent-core";
+import { aiAccess, outOfMoney, priceUsd, type AiAccess } from "@bw/agent-core";
 import {
   billedUsage,
   mapByCodes,
@@ -325,8 +325,28 @@ async function handleMap(request: Request, env: Env): Promise<Response> {
       if (spent > 0) await recordSpendUsd(env.BUDGET, "extract", spent);
     }
     console.warn(`map rejected: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300));
+    if (outOfMoney(e)) {
+      const { status, body } = await keyExhausted(env);
+      return json(body, status);
+    }
     return json({ error: "map_failed", message: "Návrh přiřazení se nepodařilo získat. Zkuste to prosím znovu." }, 502);
   }
+}
+
+/**
+ * The key's own limit is reached: the same answer as a full ledger, so the
+ * client stops the upload instead of sending every page of every file into the
+ * same refusal. `frozen`, although the ledger has room: nothing can be read.
+ */
+async function keyExhausted(env: Env): Promise<{ status: number; body: Record<string, unknown> }> {
+  return {
+    status: 402,
+    body: {
+      error: "budget_exhausted",
+      message: "Demo vyčerpalo svůj rozpočet na AI funkce. Ukázková data zůstávají dostupná.",
+      budget: { ...(await budgetState(env.BUDGET, "extract", budgetLimit(env))), frozen: true },
+    },
+  };
 }
 
 /** Price the reads that landed, book them, and shape the answer. */
@@ -378,6 +398,7 @@ async function settle(
   }
   if (spent > 0) await recordSpendUsd(env.BUDGET, "extract", spent);
 
+  if (reads.length === 0 && results.some((r) => r.status === "rejected" && outOfMoney(r.reason))) return keyExhausted(env);
   if (reads.length === 0) {
     // The provider's own error text does not come back out. Google's is a
     // JSON.stringify of its error body, and a Gemini body that will not parse

@@ -30,7 +30,7 @@ disabled, and no web search, plugin or hosted tool is used.
 | Zero-retention routing | `provider.zdr: true` on every request, stamped by `openRouterBody` (`packages/agent/core/src/openrouter.ts`); and a guardrail on the two keys that also excludes "Safety Retention" endpoints |
 | No hosted tools or plugins | `openRouterBody` throws on them |
 | Prompt logging off, no data discount | account settings, readable with the management key: `GET /api/v1/workspaces`, `is_observability_io_logging_enabled` and `is_data_discount_logging_enabled` both `false` (2026-12-27). Look again before the switch |
-| Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25). **Open**: this condition is not confirmed. The operator knows and decided on 2026-12-27 to switch Moje krev anyway; the privacy page says that answers may be kept for up to 48 hours |
+| Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25). **Open**: this condition is not confirmed. The operator knows and decided on 2026-12-27 to switch Moje krev anyway; the privacy page says that answers may be kept for up to 48 hours, and so does the demo's upload copy (`answerStorageNote`) |
 
 `tests/guards/openrouter-zdr.test.ts` drives every model path of both Workers
 over a stubbed network, retries and streams included, and fails if one request
@@ -145,9 +145,12 @@ the reason above. Not `npm run deploy`: it uploads the apps last, and creates
 the Worker `csm-portal`. The older shells (`bloodwork-chat-a`, `-r1` to `-r3`,
 `csm-portal-a` to `-c`) use the same agent and move with it.
 
-The demos' key has a monthly limit of its own, below the ledger's ceilings. When
-it is reached, OpenRouter answers 403: the chat says that the demo has used up
-its budget, a page that „se nepodařilo přečíst", until the next month.
+Both Workers hold the same key, and it has a monthly limit below the ledger's
+ceilings. So one busy demo can use up the month for the others: accepted on
+purpose, because the limit is what bounds the bill on a public page. When it is
+reached, OpenRouter answers 403, and chat and upload say that the demo has used
+up its budget, until the next month. (`/api/status` does not know: its ledger
+still has room.)
 
 Back: the direct secrets have to be on the Workers (they stay there after a
 switch); set `AI_PROVIDER` to `"direct"` in

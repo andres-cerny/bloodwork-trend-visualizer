@@ -97,6 +97,17 @@ export const RETENTION_NOTE_OPENROUTER =
   `Modely se na datech netrénují a servery, na kterých běží, je po zpracování běžně neukládají; výjimkou je ${FLAGGED_CONTENT}.`;
 
 /**
+ * What OpenRouter itself may keep, for the demo's upload copy. Moje krev says
+ * it in OpenRouter's bullet on its privacy page; the demo has no such page.
+ * Switching this storage off is not confirmed (docs/openrouter.md), so the
+ * copy says that it may happen. Empty where nothing goes through OpenRouter.
+ */
+export const answerStorageNote = (p: Processors): string =>
+  sendsToOpenRouter(p)
+    ? " OpenRouter může mít odpověď modelu (přepsané hodnoty, jméno i rodné číslo, pokud na stránce jsou) dočasně uloženou, nejdéle 48 hodin."
+    : "";
+
+/**
  * The stronger sentence only when the deployment says it runs that way; when
  * it does not say, the direct route's sentence and OpenRouter's exception too.
  */

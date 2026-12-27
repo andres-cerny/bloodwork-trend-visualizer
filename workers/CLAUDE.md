@@ -41,7 +41,8 @@ Why each rule exists, and the ledger keys: [docs/deploy.md](../docs/deploy.md).
 ## Deploy order
 
 Capability workers first, shells second — a service binding to a Worker that
-does not exist fails to deploy. `npm run deploy` encodes it.
+does not exist fails to deploy. `npm run deploy` encodes it, for a fresh
+account. The existing demos: `npm run deploy:demos` (AI keys checked, apps first).
 
 ## Tests run in plain node
 

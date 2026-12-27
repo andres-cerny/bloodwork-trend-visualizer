@@ -8,7 +8,7 @@
 import { budgetState, recordSpendUsd, type Capability } from "@bw/gate";
 import { aiUnavailable, guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
 import { mintSession, verifyTurnstile, TURNSTILE_ACTION } from "@bw/gate";
-import { aiAccess, priceUsd, resolveProfile, runAgent, toSse, withModel, type AiAccess, type ChatTurn } from "@bw/agent-core";
+import { aiAccess, outOfMoney, priceUsd, resolveProfile, runAgent, toSse, withModel, type AiAccess, type ChatTurn } from "@bw/agent-core";
 import { CardStore, D1DocumentStore, DatabaseSource, PatientDirectory, type D1Like } from "@bw/datasource";
 import type { ToolContext } from "@bw/agent-tools";
 import { handleCard } from "./card";
@@ -75,17 +75,6 @@ async function handleSession(request: Request, env: Env): Promise<Response> {
  * every tool round-trip is final. Pricing anything earlier under-reports a
  * multi-round turn, and the ledger is the only thing bounding this demo.
  */
-/**
- * The provider refused for want of money: 402 without credit, or 403 when the
- * key's own monthly limit is reached (OpenRouter: "Key limit exceeded"). The
- * demo's key has such a limit, below the ledger's, so this is an ordinary end
- * of a month and gets the ledger's own sentence, not "try again".
- */
-function outOfMoney(e: unknown): boolean {
-  const status = (e as { status?: unknown } | null)?.status;
-  return status === 402 || (status === 403 && /limit exceeded/i.test(String(e)));
-}
-
 async function handleChat(request: Request, env: Env): Promise<Response> {
   const { profile: profileName, history, context, tenant, patientRef } = (await request
     .json()

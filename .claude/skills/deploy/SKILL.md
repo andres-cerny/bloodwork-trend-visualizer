@@ -6,7 +6,8 @@ description: Deploy the four Workers in the order service bindings require, with
 # Deploy
 
 Four Workers, and the order is not optional: **a service binding to a Worker
-that does not exist fails to deploy.** Capability workers first, shells second.
+that does not exist fails to deploy.** Capability workers first, shells second,
+on a fresh account. The demos that exist go up with `npm run deploy:demos`.
 
 ## Pre-flight
 

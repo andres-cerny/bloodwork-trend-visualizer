@@ -66,3 +66,14 @@ export function clientFor(access: AiAccess, maxRetries = 3): Anthropic {
   if (typeof access !== "string") return openRouterClient(access.openRouterKey, maxRetries);
   return new Anthropic({ apiKey: access, maxRetries });
 }
+
+/**
+ * The provider refused for want of money: 402 without credit, or 403 when the
+ * key's own limit is reached (OpenRouter: "Key limit exceeded"). A key may
+ * have a monthly limit below the ledger's ceilings, so this is an ordinary end
+ * of a month: it gets the ledger's answer (`budget_exhausted`), not "try again".
+ */
+export function outOfMoney(e: unknown): boolean {
+  const status = (e as { status?: unknown } | null)?.status;
+  return status === 402 || (status === 403 && /limit exceeded/i.test(String(e)));
+}
