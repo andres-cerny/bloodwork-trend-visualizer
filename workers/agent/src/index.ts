@@ -171,7 +171,9 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
           send(event);
         }
       } catch (e) {
-        send({ type: "error", message: String(e) });
+        // The provider's own error can carry account details: to the log, not to the reader.
+        console.error(`chat failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300));
+        send({ type: "error", message: "Odpověď se nepodařilo dokončit. Zkuste to prosím znovu." });
       } finally {
         controller.close();
       }

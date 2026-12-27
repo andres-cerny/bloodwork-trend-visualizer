@@ -2,7 +2,7 @@
 
 `AI_PROVIDER` on each capability Worker picks the route of every model call:
 
-| | `openrouter` (the demos) | `direct` (Moje krev until its switch; the way back) |
+| | `openrouter` | `direct` (all three until their switch; the way back) |
 |---|---|---|
 | Secrets | `OPENROUTER_API_KEY` | `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY` in the extractor |
 | Claude runs at | Amazon, or Google when Amazon does not answer | Anthropic |
@@ -132,9 +132,10 @@ every company, which is allowed.
    only the date on top follows with the app, the last of the three uploads.
    Without the secret of step 2 no page can be read (503).
 
-**The demos** go up by hand and already say `"openrouter"`: `OPENROUTER_API_KEY`
-on both Workers, then the apps (`deploy:bloodwork`, `deploy:chat`), then
-`deploy:agent` and `deploy:extract`.
+**The demos** go up by hand: `OPENROUTER_API_KEY` on both Workers, then the apps
+(`deploy:bloodwork`, `deploy:chat`), then `"openrouter"` in
+`workers/{agent,extract}/wrangler.jsonc` with `deploy:agent` and
+`deploy:extract`. Not `npm run deploy`: it uploads the apps last.
 
 Back: put the direct secrets back, set `AI_PROVIDER` to `"direct"` in
 `workers/{agent,extract,portal-extract}/wrangler.jsonc` (or

@@ -58,8 +58,10 @@ export class ApiError extends Error {
  * `no_document` is a page sent for a document that is not open (409).
  * They differ by one letter and both end a batch — the plural was missing
  * once, and every queued file went through redaction only to be refused.
+ * `ai_not_configured` is a wrong setting on the server (503): no page of any
+ * file can be read, and none is worth sending again.
  */
-const FATAL = new Set(["budget_exhausted", "unauthorized", "no_document", "no_documents"]);
+const FATAL = new Set(["budget_exhausted", "unauthorized", "no_document", "no_documents", "ai_not_configured"]);
 export const isFatalApiError = (e: unknown): boolean => e instanceof ApiError && FATAL.has(e.code);
 
 /** Worth another try: the request never got an answer, or the server was busy. */
@@ -74,7 +76,7 @@ export const isTransientApiError = (e: unknown): boolean =>
  * readers could not read fails the same way the second time.
  */
 export const isRetryablePage = (e: unknown): boolean =>
-  e instanceof ApiError && (e.code === "network" || e.status === 429 || e.status === 503);
+  e instanceof ApiError && !isFatalApiError(e) && (e.code === "network" || e.status === 429 || e.status === 503);
 
 /** How long an ordinary call may take. A page read has its own, longer one. */
 export const REQUEST_TIMEOUT_MS = 20_000;

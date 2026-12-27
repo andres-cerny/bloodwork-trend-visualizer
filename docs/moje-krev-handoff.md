@@ -135,7 +135,7 @@ npx wrangler kv namespace create moje-krev-pages    # paste id into wrangler.jso
 
 cd ../portal-extract                          # needed from Phase 3 on; harmless now
 npx wrangler kv namespace create moje-krev-budget   # paste id into wrangler.jsonc
-npx wrangler secret put OPENROUTER_API_KEY
+npx wrangler secret put ANTHROPIC_API_KEY    # and GEMINI_API_KEY; through OpenRouter OPENROUTER_API_KEY instead of both
 npx wrangler secret put SESSION_SECRET       # = the portal's EXTRACT_SESSION_SECRET
 npx wrangler secret put TURNSTILE_SECRET_KEY # any placeholder; route unused
 

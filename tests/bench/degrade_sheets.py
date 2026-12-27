@@ -41,6 +41,14 @@ CONDITIONS = {
     "hard": lambda im, rng: small(im, rng, 1080, 1.05, 40),
 }
 
+# On the machine with the real corpus this would replace its manifest and mix
+# the sheets into its reports: stop unless every photo listed there is ours.
+listed = json.loads((PHOTOS / "manifest.json").read_text()) if (PHOTOS / "manifest.json").exists() else {}
+ours = {f"{slug}_p1_{cond}.jpg" for slug in SLUGS for cond in CONDITIONS}
+others = [f for f in REPORTS.glob("*.json") if not f.name.startswith("sheet_")]
+if set(listed) - ours or others:
+    sys.exit(f"{PHOTOS} or {REPORTS} holds other data. Run this only where the real photo corpus is not.")
+
 PHOTOS.mkdir(parents=True, exist_ok=True)
 REPORTS.mkdir(parents=True, exist_ok=True)
 manifest = {}

@@ -41,11 +41,12 @@ export class ApiError extends Error {
  * of five reports reaches the twelve-page allowance routinely, and without
  * this each remaining page retried and failed identically. A wall of identical
  * errors reads as a broken app; "the allowance is spent" reads as a limit.
+ * `ai_not_configured` is the server's own setting: no page can be read.
  *
  * Anything else — a page that would not parse, a transient 5xx — is local to
  * the page it happened on and must not sink the document, let alone the batch.
  */
-const FATAL_CODES = new Set(["budget_exhausted", "session_invalid", "page_limit"]);
+const FATAL_CODES = new Set(["budget_exhausted", "session_invalid", "page_limit", "ai_not_configured"]);
 
 export const isFatalApiError = (e: unknown): boolean =>
   e instanceof ApiError && FATAL_CODES.has(e.code);

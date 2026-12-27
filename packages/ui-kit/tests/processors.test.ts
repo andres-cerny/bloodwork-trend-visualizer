@@ -82,6 +82,10 @@ describe("what is kept", () => {
     expect(retentionNote({ aiProvider: "openrouter" })).toBe(RETENTION_NOTE_OPENROUTER);
     expect(RETENTION_NOTE_OPENROUTER).toMatch(/běžně neukládají; výjimkou/);
     expect(RETENTION_NOTE_OPENROUTER).toContain(FLAGGED_CONTENT);
-    for (const p of [{}, { aiProvider: null }, { aiProvider: "azure" }]) expect(retentionNote(p)).toBe(RETENTION_NOTE);
+    for (const p of [{}, { aiProvider: null }, { aiProvider: "azure" }]) {
+      expect(retentionNote(p)).toContain(RETENTION_NOTE);
+      expect(retentionNote(p)).toContain(FLAGGED_CONTENT);
+      expect(retentionNote(p)).not.toMatch(/neuklád/);
+    }
   });
 });

@@ -96,6 +96,11 @@ export const FLAGGED_CONTENT =
 export const RETENTION_NOTE_OPENROUTER =
   `Modely se na datech netrénují a servery, na kterých běží, je po zpracování běžně neukládají; výjimkou je ${FLAGGED_CONTENT}.`;
 
-/** The stronger sentence only when the deployment says it runs that way. */
-export const retentionNote = (p: Processors): string =>
-  p.aiProvider === "openrouter" ? RETENTION_NOTE_OPENROUTER : RETENTION_NOTE;
+/**
+ * The stronger sentence only when the deployment says it runs that way; when
+ * it does not say, the direct route's sentence and OpenRouter's exception too.
+ */
+export const retentionNote = (p: Processors): string => {
+  if (p.aiProvider === "openrouter") return RETENTION_NOTE_OPENROUTER;
+  return sendsToOpenRouter(p) ? `${RETENTION_NOTE} Přes OpenRouter si může být ponechán i ${FLAGGED_CONTENT}.` : RETENTION_NOTE;
+};

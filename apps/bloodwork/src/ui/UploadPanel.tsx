@@ -472,7 +472,7 @@ export default function UploadPanel({ registry, frozen, maxPages, processors, on
             : `Nepodařilo se zpracovat soubor: ${e}`,
         publish,
         fileConcurrency: FILES_AT_ONCE,
-        skipReason: "Nezpracováno — předchozí soubor narazil na limit ukázky.",
+        skipReason: "Nezpracováno — nahrávání se zastavilo u předchozího souboru.",
       });
     } finally {
       runningRef.current = false;
