@@ -81,9 +81,9 @@ npm run dev:bloodwork   # Vite, proxying /api to both
 npm run dev:chat        # the agent UI
 ```
 
-Set `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET_KEY` and `SESSION_SECRET` in
-`workers/*/.dev.vars` for the AI routes (or `AI_PROVIDER=openrouter` with
-`OPENROUTER_API_KEY`, see [docs/openrouter.md](docs/openrouter.md)). Turnstile publishes test keys that
+Set `OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY` and `SESSION_SECRET` in
+`workers/*/.dev.vars` for the AI routes (or `AI_PROVIDER=direct` with
+`ANTHROPIC_API_KEY`, see [docs/openrouter.md](docs/openrouter.md)). Turnstile publishes test keys that
 always pass — see [docs/deploy.md](docs/deploy.md).
 
 ## The demos

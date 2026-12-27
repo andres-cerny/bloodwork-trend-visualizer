@@ -75,6 +75,17 @@ async function handleSession(request: Request, env: Env): Promise<Response> {
  * every tool round-trip is final. Pricing anything earlier under-reports a
  * multi-round turn, and the ledger is the only thing bounding this demo.
  */
+/**
+ * The provider refused for want of money: 402 without credit, or 403 when the
+ * key's own monthly limit is reached (OpenRouter: "Key limit exceeded"). The
+ * demo's key has such a limit, below the ledger's, so this is an ordinary end
+ * of a month and gets the ledger's own sentence, not "try again".
+ */
+function outOfMoney(e: unknown): boolean {
+  const status = (e as { status?: unknown } | null)?.status;
+  return status === 402 || (status === 403 && /limit exceeded/i.test(String(e)));
+}
+
 async function handleChat(request: Request, env: Env): Promise<Response> {
   const { profile: profileName, history, context, tenant, patientRef } = (await request
     .json()
@@ -173,7 +184,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       } catch (e) {
         // The provider's own error can carry account details: to the log, not to the reader.
         console.error(`chat failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300));
-        send({ type: "error", message: "Odpověď se nepodařilo dokončit. Zkuste to prosím znovu." });
+        send({ type: "error", message: outOfMoney(e) ? "Demo vyčerpalo svůj rozpočet na AI funkce. Ukázková data zůstávají dostupná." : "Odpověď se nepodařilo dokončit. Zkuste to prosím znovu." });
       } finally {
         controller.close();
       }

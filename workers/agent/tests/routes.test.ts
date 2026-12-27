@@ -391,6 +391,27 @@ describe("the agent route", () => {
     log.mockRestore();
   });
 
+  // The demo's OpenRouter key has a monthly limit below the ledger's ceiling,
+  // so running into it is ordinary, and "try again" would be the wrong advice.
+  it("says the budget is used up when the key's limit is reached, and nothing of the provider's answer", async () => {
+    const env = makeEnv({ AI_PROVIDER: "openrouter", OPENROUTER_API_KEY: "sk-or" });
+    const said = async (status: number, message: string) => {
+      vi.stubGlobal("fetch", async () =>
+        new Response(JSON.stringify({ error: { code: status, message }, user_id: "user_abc" }), { status, headers: { "content-type": "application/json" } }),
+      );
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const s = await mintSession(SECRET, 600, 12);
+      const text = await (await worker.fetch(post("/api/chat", turn(), s), env)).text();
+      log.mockRestore();
+      expect(text).not.toMatch(/user_abc|openrouter|limit exceeded|credits/i);
+      return text;
+    };
+    expect(await said(403, "Key limit exceeded (monthly limit). Manage it using https://openrouter.ai/settings/keys")).toContain("Demo vyčerpalo svůj rozpočet");
+    expect(await said(402, "Insufficient credits")).toContain("Demo vyčerpalo svůj rozpočet");
+    // Any other refusal is not about money.
+    expect(await said(403, "Forbidden")).toContain("Odpověď se nepodařilo dokončit");
+  });
+
   it("never sends a client-supplied system prompt", async () => {
     const env = makeEnv();
     const s = await mintSession(SECRET, 600, 12);

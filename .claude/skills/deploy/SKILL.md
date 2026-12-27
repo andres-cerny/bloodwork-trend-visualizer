@@ -48,7 +48,8 @@ outage. `schema.sql` is the authority on the shape both must agree on.
 ## Deploy
 
 ```sh
-npm run deploy          # agent, extract, bloodwork, chat — in that order
+npm run deploy:demos    # the existing demos: AI keys checked, then apps, then Workers
+npm run deploy          # a fresh account: agent, extract, bloodwork, chat, csm-portal
 ```
 
 Individual: `deploy:agent`, `deploy:extract`, `deploy:bloodwork`, `deploy:chat`.

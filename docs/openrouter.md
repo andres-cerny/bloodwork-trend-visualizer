@@ -2,7 +2,7 @@
 
 `AI_PROVIDER` on each capability Worker picks the route of every model call:
 
-| | `openrouter` (Moje krev) | `direct` (the demos until their switch; the way back) |
+| | `openrouter` (Moje krev and the demos) | `direct` (the way back) |
 |---|---|---|
 | Secrets | `OPENROUTER_API_KEY` | `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY` in the extractor |
 | Claude runs at | Amazon, or Google when Amazon does not answer | Anthropic |
@@ -137,12 +137,20 @@ every company, which is allowed.
    only the date on top follows with the app, the last of the three uploads.
    Without the secret of step 2 no page can be read (503).
 
-**The demos** go up by hand: `OPENROUTER_API_KEY` on both Workers, then the apps
-(`deploy:bloodwork`, `deploy:chat`), then `"openrouter"` in
-`workers/{agent,extract}/wrangler.jsonc` with `deploy:agent` and
-`deploy:extract`. Not `npm run deploy`: it uploads the apps last.
+**The demos** go up by hand; a merge does not deploy them. First
+`npx wrangler secret put OPENROUTER_API_KEY` with `-c workers/agent/wrangler.jsonc`
+and with `-c workers/extract/wrangler.jsonc`, then `npm run deploy:demos`. It
+stops if a key is missing, and uploads the two apps before the two Workers, for
+the reason above. Not `npm run deploy`: it uploads the apps last, and creates
+the Worker `csm-portal`. The older shells (`bloodwork-chat-a`, `-r1` to `-r3`,
+`csm-portal-a` to `-c`) use the same agent and move with it.
 
-Back: put the direct secrets back, set `AI_PROVIDER` to `"direct"` in
+The demos' key has a monthly limit of its own, below the ledger's ceilings. When
+it is reached, OpenRouter answers 403: the chat says that the demo has used up
+its budget, a page that „se nepodařilo přečíst", until the next month.
+
+Back: the direct secrets have to be on the Workers (they stay there after a
+switch); set `AI_PROVIDER` to `"direct"` in
 `workers/{agent,extract,portal-extract}/wrangler.jsonc` (or
 `--var AI_PROVIDER:direct` on the deploy) and deploy. The privacy copy follows
 by itself.
