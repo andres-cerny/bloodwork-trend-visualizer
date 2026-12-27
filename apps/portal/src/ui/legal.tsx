@@ -35,7 +35,8 @@ export const OPERATOR = {
 
 /**
  * The date shown as the texts' version, on both legal pages; the day the
- * operator approved them. Shown only: no account's consent depends on it.
+ * operator approved them. No code reads it, but the terms (section 9) count
+ * use after this date as consent to the new version.
  */
 export const LEGAL_VERSION = "27. 12. 2026";
 

@@ -30,7 +30,7 @@ disabled, and no web search, plugin or hosted tool is used.
 | Zero-retention routing | `provider.zdr: true` on every request, stamped by `openRouterBody` (`packages/agent/core/src/openrouter.ts`); and a guardrail on the two keys that also excludes "Safety Retention" endpoints |
 | No hosted tools or plugins | `openRouterBody` throws on them |
 | Prompt logging off, no data discount | account settings, readable with the management key: `GET /api/v1/workspaces`, `is_observability_io_logging_enabled` and `is_data_discount_logging_enabled` both `false` (2026-12-27). Look again before the switch |
-| Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25). **Not confirmed**: the operator decided on 2026-12-27 to switch without it. The privacy page therefore says that answers may be kept for up to 48 hours |
+| Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25). **Open**: this condition is not confirmed. The operator knows and decided on 2026-12-27 to switch Moje krev anyway; the privacy page says that answers may be kept for up to 48 hours |
 
 `tests/guards/openrouter-zdr.test.ts` drives every model path of both Workers
 over a stubbed network, retries and streams included, and fails if one request
@@ -125,7 +125,7 @@ every company, which is allowed.
    `"aiProvider":"direct"` and the privacy page names Anthropic and Google.
 2. The account conditions of the table above, looked at again: prompt logging
    and data discount off, Temporary Output Storage off (setting or written
-   notice). Then `npx wrangler secret put OPENROUTER_API_KEY -c workers/portal-extract/wrangler.jsonc`.
+   notice; for the switch of 2026-12-27 left open, see the table). Then `npx wrangler secret put OPENROUTER_API_KEY -c workers/portal-extract/wrangler.jsonc`.
    Unused until step 4.
 3. The e-mail to every account, which section 10 of the privacy page promises.
    It names the day and carries the new text: until step 4 the page shows the
