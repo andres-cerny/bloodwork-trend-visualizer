@@ -21,6 +21,7 @@ import App from "../src/App";
 import LandingPage from "../src/ui/LandingPage";
 import Privacy from "../src/ui/Privacy";
 import TermsPage from "../src/ui/TermsPage";
+import { FLAGGED_CONTENT } from "@bw/ui-kit";
 import { ALLOWANCE, CONSENT_HEALTH, CONSENT_TERMS, DRAFT_NOTICE, LEGAL_DRAFT, OPERATOR } from "../src/ui/legal";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -32,7 +33,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 /** The fake worker: what /api/processors and the two logged-out questions answer. */
-function fakeFetch(answers: { photoReaders?: string | null; processorsFail?: boolean }) {
+function fakeFetch(answers: { photoReaders?: string | null; aiProvider?: string | null; processorsFail?: boolean }) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, "http://x").pathname;
@@ -40,7 +41,7 @@ function fakeFetch(answers: { photoReaders?: string | null; processorsFail?: boo
       new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
     if (path === "/api/processors") {
       if (answers.processorsFail) return json({ error: "down" }, 503);
-      return json({ photoReaders: answers.photoReaders ?? null });
+      return json({ photoReaders: answers.photoReaders ?? null, aiProvider: answers.aiProvider ?? null });
     }
     if (path === "/api/auth/demo") return json({ available: true });
     if (path === "/api/me") return json({ error: "unauthorized" }, 401);
@@ -74,35 +75,44 @@ const text = () => host.textContent ?? "";
 
 describe("no page names a processor from memory", () => {
   // The grep half: the literal names may appear in these files only inside
-  // the ui-kit's clause, never as copy. `sendsToGoogle(` guards the one
-  // sub-processor row that varies, and a match outside it is a promise the
-  // deployment can falsify.
+  // the ui-kit's clause, never as copy. A `sendsTo…(` guards each
+  // sub-processor row that varies, and a name outside its guard is a promise
+  // the deployment can falsify.
   it("the landing's source holds no vendor name", () => {
     const src = source("LandingPage.tsx");
-    expect(src).not.toMatch(/Anthropic|Gemini|Google|Claude/);
+    expect(src).not.toMatch(/Anthropic|Gemini|Google|Claude|OpenRouter|Amazon|Microsoft/);
     expect(src).toContain("processorPhrase(");
   });
 
-  it("the privacy page's source names Google only under sendsToGoogle", () => {
+  it("the privacy page's source names each AI company only under its guard", () => {
     const src = source("Privacy.tsx");
     expect(src).toContain("processorPhrase(");
-    expect(src).toContain("sendsToGoogle(");
-    // Every "Google" in the JSX sits inside the guarded block: strip that
-    // block and no "Google" may remain.
-    const stripped = src.replace(/\{sendsToGoogle\(photoReaders\) && \([\s\S]*?\)\}/, "");
+    // Strip the guarded blocks and the comments; no name may remain.
+    const guarded = /\{sendsTo(\w+)\(processors\) && \([\s\S]*?\n        \)\}/g;
+    expect([...src.matchAll(guarded)].map((m) => m[1]).sort()).toEqual(["Anthropic", "Google", "Microsoft", "OpenRouter"]);
+    const stripped = src.replace(guarded, "").replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "");
     // `\b`: the identifier sendsToGoogle is not a mention.
-    expect(stripped).not.toMatch(/\bGoogle\b|Gemini/);
+    expect(stripped).not.toMatch(/\b(Google|Gemini|Anthropic|OpenRouter|Amazon|Microsoft)\b/);
   });
 
   it("the landing names both readers when the deployment uses both", async () => {
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+gemini" }));
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "direct", photoReaders: "sonnet+gemini" }));
     await render(<LandingPage onDone={() => {}} />);
     expect(text()).toContain("Anthropic API");
     expect(text()).toContain("Google Gemini API");
+    expect(text()).not.toContain("OpenRouter");
+  });
+
+  it("the landing names OpenRouter and the hosts behind it, and what they keep, when the deployment runs through it", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
+    await render(<LandingPage onDone={() => {}} />);
+    expect(text()).toContain("přes společnost OpenRouter na servery Amazonu nebo Googlu, u fotografií a skenů také na servery Microsoftu");
+    expect(text()).toContain("po zpracování běžně neukládají; výjimkou");
+    expect(text()).not.toContain("Anthropic");
   });
 
   it("the landing names only Anthropic under the Anthropic-only pair", async () => {
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+haiku" }));
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "direct", photoReaders: "sonnet+haiku" }));
     await render(<LandingPage onDone={() => {}} />);
     expect(text()).toContain("Anthropic API");
     expect(text()).not.toContain("Google");
@@ -111,20 +121,53 @@ describe("no page names a processor from memory", () => {
   it("the landing names more, not fewer, when /api/processors fails", async () => {
     vi.stubGlobal("fetch", fakeFetch({ processorsFail: true }));
     await render(<LandingPage onDone={() => {}} />);
-    expect(text()).toContain("Google Gemini API");
+    for (const name of ["Anthropic API", "Google Gemini API", "OpenRouter", "Amazon", "Microsoft"]) expect(text()).toContain(name);
   });
 
   it("the privacy page's sub-processor list follows the deployment", async () => {
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+haiku" }));
-    await render(<Privacy />);
-    expect(text()).toContain("Anthropic");
-    expect(text()).not.toContain("Google");
+    const bullets = () => [...host.querySelectorAll("li > strong")].map((s) => s.textContent);
+    const show = async (answers: Parameters<typeof fakeFetch>[0]) => {
+      act(() => root.unmount());
+      root = createRoot(host);
+      vi.stubGlobal("fetch", fakeFetch(answers));
+      await render(<Privacy />);
+      return bullets().filter((b) => ["Anthropic", "Google", "OpenRouter", "Amazon a Google", "Microsoft"].includes(b ?? ""));
+    };
+    expect(await show({ aiProvider: "direct", photoReaders: "sonnet+haiku" })).toEqual(["Anthropic"]);
+    expect(await show({ aiProvider: "direct", photoReaders: "sonnet+gemini" })).toEqual(["Anthropic", "Google"]);
+    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+haiku" })).toEqual(["OpenRouter", "Amazon a Google"]);
+    expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toEqual(["OpenRouter", "Amazon a Google", "Microsoft"]);
+    expect(await show({ processorsFail: true })).toEqual(["OpenRouter", "Amazon a Google", "Microsoft", "Anthropic", "Google"]);
+  });
 
-    act(() => root.unmount());
-    root = createRoot(host);
-    vi.stubGlobal("fetch", fakeFetch({ photoReaders: "sonnet+gemini" }));
+  it("on the direct route shows the version users know, with nothing of the new one", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "direct", photoReaders: "sonnet+gemini" }));
     await render(<Privacy />);
-    expect(text()).toContain("Google");
+    const t = text().replace(/\s+/g, " ");
+    expect(t).toContain(
+      "odcházejí na náš server a z něj na Anthropic API, u fotografií také na Google Gemini API, kde se přepíšou na čísla. Na datech se netrénuje; u zpracovatele se uchovávají jen krátkodobě kvůli kontrole zneužití. Útrata za zpracování má měsíční strop na osobu.Cloudflare",
+    );
+    expect(t).toContain("Návrh: sídla a smluvní základ jsou uvedeny u každého zpracovatele zvlášť; provozovatel je před schválením ověří proti svým smlouvám. Žádný z nich nedostane vaše jméno — nemáme ho.");
+    expect(t).not.toContain("název vyšetření nepozná");
+  });
+
+  it("through OpenRouter says that names go to the model without values, and describes the exception one way", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
+    await render(<Privacy />);
+    const t = text().replace(/\s+/g, " ");
+    expect(t).toContain("Když aplikace název vyšetření nepozná");
+    expect(t).toContain("Naměřené hodnoty se k tomu neposílají.");
+    expect(t.split(FLAGGED_CONTENT)).toHaveLength(3);
+    expect(t).not.toContain("Návrh: sídla");
+    expect(t).toContain("Žádný z nich nedostane vaše jméno — nemáme ho.");
+  });
+
+  it("claims no contract of ours with OpenRouter or the hosts behind it", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
+    await render(<Privacy />);
+    const bulletOf = (name: string) => [...host.querySelectorAll("li")].find((li) => li.querySelector("strong")?.textContent === name)!.textContent!;
+    expect(bulletOf("OpenRouter")).toContain("součástí jeho zveřejněných podmínek");
+    for (const name of ["Amazon a Google", "Microsoft"]) expect(bulletOf(name)).not.toContain("součástí smlouvy o zpracování");
   });
 });
 
@@ -219,8 +262,8 @@ describe("the privacy page says what the code does", () => {
     // „Všichni sídlí v USA; … standardní smluvní doložky" was false for
     // Telegram: Dubai, and no data-processing agreement — it carries only
     // the help-desk message the person wrote, never a value or a page. The
-    // seat is stated where it is known, per processor, and the „Návrh:"
-    // mark stays for Ondřej to check the list against his contracts.
+    // seat is stated where it is known, per processor. The „Návrh:" sentence
+    // stays only on the direct route, whose text does not change here.
     vi.stubGlobal("fetch", fakeFetch({ photoReaders: "anthropic+google" }));
     await render(<Privacy />);
     const t = text();
@@ -238,7 +281,6 @@ describe("the privacy page says what the code does", () => {
     expect(telegram.textContent).not.toContain("smluvní doložky");
     expect(telegram.textContent).toContain("Dostane jen zprávu, kterou jste napsali");
     expect(telegram.textContent).toContain("žádné zdravotní údaje");
-    expect(t).toContain("Návrh:");
   });
 });
 

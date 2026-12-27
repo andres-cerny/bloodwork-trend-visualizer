@@ -22,7 +22,7 @@
  * model never sees the whole catalog, only the shortlist — and never a value.
  */
 import type Anthropic from "@anthropic-ai/sdk";
-import { clientFor, usageOf, type Usage } from "@bw/agent-core";
+import { clientFor, usageOf, type AiAccess, type Usage } from "@bw/agent-core";
 import { LabCodes, MATERIAL_CODES, describeForModel, materialPrefix, type LabCodeHit, type LabCodeRow } from "@bw/lab-core";
 
 import { suggestCanonical, type CatalogEntry, type MapResult, type MapSuggestion, type NameToMap } from "./map";
@@ -162,7 +162,7 @@ export function codeForCatalog(codes: LabCodes, canonicalId: string, n: NameToMa
 export type CodeMapStep = "catalog" | "catalog+shortlist" | "shortlist";
 
 export async function mapByCodes(
-  apiKey: string,
+  access: AiAccess,
   model: string,
   names: NameToMap[],
   catalog: CatalogEntry[],
@@ -213,7 +213,7 @@ export async function mapByCodes(
   if (step === "catalog" || step === "catalog+shortlist") {
     if (toAsk.length === 0) return { suggestions: out, usage, model, asked: 0 };
     const rest = toAsk.map((i) => names[i]);
-    const r = await suggestCanonical(apiKey, model, rest, catalog);
+    const r = await suggestCanonical(access, model, rest, catalog);
     usage.inputTokens += r.usage.inputTokens;
     usage.outputTokens += r.usage.outputTokens;
     usage.cacheReadTokens += r.usage.cacheReadTokens;
@@ -239,7 +239,7 @@ export async function mapByCodes(
     shortlistFor = toAsk.filter((i) => out[i].decision === "unknown" || (out[i].decision === "new" && !out[i].code));
   }
 
-  const client = clientFor(apiKey);
+  const client = clientFor(access);
   // An exact code hit the catalog lacks becomes a "high" draft (the bar for
   // VITE_AUTO_ENTRIES) only when the model, shown the shortlist around it,
   // picks the same code.

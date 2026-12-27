@@ -23,13 +23,24 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 
-import { extractPageText, readerShape, recordInput, SYSTEM_EXTRACT, TEXT_LAYER_HINT, TOOL, toolFor, type Usage } from "@bw/extraction";
+import { extractPage, extractPageText, readerShape, recordInput, SYSTEM_EXTRACT, TEXT_LAYER_HINT, TOOL, toolFor, type PageExtraction, type Usage } from "@bw/extraction";
 import { rowsAsText, type TextRow } from "@bw/lab-core";
 
 import { priceUsd, type CallResult, type Reader } from "./extract";
 import { callGemini, type Tile } from "./gemini";
 import { callMistral } from "./mistral";
 import { callCompat, type CompatProvider } from "./openai_compat";
+
+/** The deployed call itself, through OpenRouter: what this arm measures is what the Worker sends. */
+async function viaOpenRouter(model: string, read: () => Promise<PageExtraction>): Promise<CallResult> {
+  const t0 = performance.now();
+  try {
+    const x = await read();
+    return { ok: true, model, ms: performance.now() - t0, usage: x.usage, costUsd: priceUsd(model, x.usage), thought: false, extraction: x, error: null };
+  } catch (e) {
+    return failed(model, performance.now() - t0, e);
+  }
+}
 
 const COMPAT: ReadonlySet<string> = new Set<CompatProvider>(["cloudflare", "groq", "mistral-chat"]);
 
@@ -81,6 +92,7 @@ export async function readDocument(apiKey: string, reader: Reader, doc: PageDocu
 
 export async function readText(apiKey: string, reader: Reader, rows: TextRow[]): Promise<CallResult> {
   if (reader.provider === "google") return callGemini(apiKey, reader, { kind: "text", rows });
+  if (reader.provider === "openrouter") return viaOpenRouter(reader.model, () => extractPageText({ openRouterKey: apiKey }, reader.model, rowsAsText(rows)));
   if (reader.provider && COMPAT.has(reader.provider)) return callCompat(reader.provider as CompatProvider, apiKey, reader, { kind: "text", rows });
   const t0 = performance.now();
   try {
@@ -121,6 +133,9 @@ export async function readImage(apiKey: string, reader: Reader, image: PageImage
   if (reader.provider && COMPAT.has(reader.provider)) {
     // The free-tier chat endpoints take the Claude-tier render (openai_compat.ts, "Images").
     return callCompat(reader.provider as CompatProvider, apiKey, reader, { kind: "image", base64: image.base64, mediaType: image.mediaType, textLayer: image.textLayer });
+  }
+  if (reader.provider === "openrouter") {
+    return viaOpenRouter(reader.model, () => extractPage({ openRouterKey: apiKey }, reader.model, image.base64, image.mediaType, image.textLayer ?? null));
   }
   if (reader.provider === "google") {
     return callGemini(

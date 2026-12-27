@@ -10,6 +10,7 @@
 import { useState } from "react";
 import type { Budget } from "@bw/api-client";
 import { type LabReport, type Registry, czDate, count } from "@bw/lab-core";
+import type { Processors } from "@bw/ui-kit";
 import UploadPanel from "./UploadPanel";
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
   maxPages: number;
   /** The reader pair /api/status reports, or null while it is unknown — the
       upload note names its processors from it. */
-  photoReaders: string | null;
+  processors: Processors;
   /** True while the shipped sample patient is among the loaded reports. */
   demoLoaded: boolean;
   canRestoreDemo: boolean;
@@ -49,7 +50,7 @@ export default function Sidebar({
   frozen,
   budget,
   maxPages,
-  photoReaders,
+  processors,
   demoLoaded,
   canRestoreDemo,
   onReport,
@@ -81,7 +82,7 @@ export default function Sidebar({
             registry={registry}
             frozen={frozen}
             maxPages={maxPages}
-            photoReaders={photoReaders}
+            processors={processors}
             onReport={onReport}
             onBudget={onBudget}
             onUnlock={onUnlock}

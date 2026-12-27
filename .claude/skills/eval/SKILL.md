@@ -17,7 +17,7 @@ npm run eval                      # every case, 2 reps
 npm run eval -- --case tools_changes --reps 5
 ```
 
-Needs `ANTHROPIC_API_KEY` and the demo data present.
+Needs `ANTHROPIC_API_KEY`, or `AI_PROVIDER=openrouter` with `OPENROUTER_API_KEY`, and the demo data present.
 
 ## Read the result
 

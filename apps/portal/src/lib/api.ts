@@ -71,10 +71,11 @@ export const isTransientApiError = (e: unknown): boolean =>
  * (429, 503), or the connection failed. Not a timeout and not a failed read
  * — the worker keeps reading a page after the browser gives up (waitUntil),
  * so sending it again would pay for the same page twice, and a page the
- * readers could not read fails the same way the second time.
+ * readers could not read fails the same way the second time. Nor a server
+ * without its AI key (`ai_not_configured`, 503): that is no busy moment.
  */
 export const isRetryablePage = (e: unknown): boolean =>
-  e instanceof ApiError && (e.code === "network" || e.status === 429 || e.status === 503);
+  e instanceof ApiError && e.code !== "ai_not_configured" && (e.code === "network" || e.status === 429 || e.status === 503);
 
 /** How long an ordinary call may take. A page read has its own, longer one. */
 export const REQUEST_TIMEOUT_MS = 20_000;
@@ -251,12 +252,11 @@ export interface ExtractResult {
 }
 
 /**
- * Which reader pair the extractor runs, for the privacy page's processor
- * sentence. Public — /soukromi is reachable logged out — and `null` whenever
- * the answer does not arrive, which the copy reads as the broader claim.
+ * Which route and reader pair the extractor runs, for the privacy page's
+ * processor sentences. Public — /soukromi is reachable logged out — and `null`
+ * whenever the answer does not arrive, which the copy reads as the broader claim.
  */
-export const getProcessors = () =>
-  request<{ photoReaders: string | null }>("/api/processors");
+export const getProcessors = () => request<{ photoReaders: string | null; aiProvider: string | null }>("/api/processors");
 
 /**
  * „Napište nám". Logged in, the worker takes the address from the session and

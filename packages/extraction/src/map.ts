@@ -16,7 +16,7 @@
  * never sees a value — names, units and intervals only.
  */
 import type Anthropic from "@anthropic-ai/sdk";
-import { clientFor, usageOf, type Usage } from "@bw/agent-core";
+import { clientFor, usageOf, type AiAccess, type Usage } from "@bw/agent-core";
 import { MODEL_ESCALATION } from "./extract";
 import { readerShape, toolFor } from "./models";
 
@@ -234,8 +234,8 @@ async function mapBatch(client: Anthropic, model: string, names: NameToMap[], ca
   return { suggestions: toSuggestions(input, names, catalog), usage, model };
 }
 
-export async function suggestCanonical(apiKey: string, model: string, names: NameToMap[], catalog: CatalogEntry[]): Promise<MapResult> {
-  const client = clientFor(apiKey);
+export async function suggestCanonical(access: AiAccess, model: string, names: NameToMap[], catalog: CatalogEntry[]): Promise<MapResult> {
+  const client = clientFor(access);
   const batches: NameToMap[][] = [];
   for (let i = 0; i < names.length; i += MAP_BATCH) batches.push(names.slice(i, i + MAP_BATCH));
   const results = await Promise.all(batches.map((b) => mapBatch(client, model, b, catalog)));

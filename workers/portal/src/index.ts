@@ -1068,15 +1068,15 @@ async function deleteAccount(env: Env, user: UserRow): Promise<Response> {
 }
 
 /**
- * Which reader pair the extractor is actually running, or null if it will not
- * say. `null` is the honest answer and the privacy page treats it as the
- * broader claim: over-disclosure ages safely, the other direction does not.
+ * Which route and which reader pair the extractor is actually running, or null
+ * for what it will not say. `null` is the honest answer and the privacy page
+ * treats it as the broader claim: over-disclosure ages safely, the other
+ * direction does not.
  */
-async function extractPhotoReaders(env: Env): Promise<string | null> {
+async function extractProcessors(env: Env): Promise<{ photoReaders: string | null; aiProvider: string | null }> {
   const res = await env.EXTRACT.fetch(new Request("https://extract/api/status")).catch(() => null);
-  if (!res || !res.ok) return null;
-  const data = (await res.json().catch(() => ({}))) as { photoReaders?: string };
-  return data.photoReaders ?? null;
+  const data = (res?.ok ? await res.json().catch(() => ({})) : {}) as { photoReaders?: string; aiProvider?: string };
+  return { photoReaders: data.photoReaders ?? null, aiProvider: data.aiProvider ?? null };
 }
 
 /* --------------------------------------------------------------- AI share */
@@ -1288,11 +1288,11 @@ const routes = {
       // Public because the page that needs it is: /soukromi is reachable
       // logged out, and its processor sentence has to come from the
       // deployment rather than from whoever last edited the copy
-      // (docs/security-review-gemini.md, finding 1). It discloses the pair
-      // name only — exactly what the demo's own /api/status already tells
+      // (docs/security-review-gemini.md, finding 1). It discloses the route
+      // and the pair name only — exactly what the demo's own /api/status already tells
       // anyone who asks.
       case "GET /api/processors":
-        return json({ photoReaders: await extractPhotoReaders(env) });
+        return json(await extractProcessors(env));
       // Stripe posting a paid checkout. Public — Stripe holds no cookie — and
       // guarded by its signature alone (src/stripe.ts).
       case "POST /api/stripe/webhook":

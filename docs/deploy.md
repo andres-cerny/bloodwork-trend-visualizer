@@ -67,7 +67,12 @@ Generate it rather than inventing it:
 openssl rand -base64 32
 ```
 
-**A fourth secret, extract only.** The image path can pair Claude with Google's
+Both Workers ship with `AI_PROVIDER: "direct"`. The other route needs one AI key,
+`OPENROUTER_API_KEY` in both Workers, instead of these:
+[openrouter.md](openrouter.md) has the rule every request obeys and the order to
+switch in.
+
+**A fourth secret, extract only, direct route only.** The image path can pair Claude with Google's
 Gemini — measured at 5 rows flagged for a human against the deployed pair's 494,
 with no value errors either way (docs/lab-adaptability.md). It is off until you
 turn it on, in two steps that are deliberately separate:

@@ -1,8 +1,9 @@
 /**
  * Extraction: a PDF page in, structured rows out.
  *
- * Deliberately the boring worker. Its prompts are stable and it holds two model
- * keys and nothing else. The reason it is separate from the agent is that the
+ * Deliberately the boring worker. Its prompts are stable and it holds model
+ * keys and nothing else — one, OpenRouter's, or on the direct route Anthropic's
+ * and Google's (`AI_PROVIDER`). The reason it is separate from the agent is that the
  * agent has a database binding, and there is no version of this that should
  * inherit that reach.
  *
@@ -21,8 +22,8 @@ import {
   TURNSTILE_ACTION,
   verifyTurnstile,
 } from "@bw/gate";
-import { guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
-import { priceUsd } from "@bw/agent-core";
+import { aiUnavailable, guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
+import { aiAccess, priceUsd, type AiAccess } from "@bw/agent-core";
 import {
   billedUsage,
   mapByCodes,
@@ -54,8 +55,9 @@ export interface Env extends BaseEnv {
   /** Set to "1" to run a single model instead of the two-model cross-check. */
   SINGLE_MODEL?: string;
   /**
-   * Google's key, for the image path's second reader. Extract only — the agent
-   * never sees it, the same way it never sees a database binding.
+   * Google's key, for the image path's second reader on the direct route.
+   * Extract only — the agent never sees it, the same way it never sees a
+   * database binding. Unused, and not needed, under AI_PROVIDER=openrouter.
    */
   GEMINI_API_KEY?: string;
   /**
@@ -115,6 +117,13 @@ async function handleSession(request: Request, env: Env): Promise<Response> {
 async function handleExtract(request: Request, env: Env): Promise<Response> {
   const g = await guard(request, env, "extract");
   if ("blocked" in g) return g.blocked;
+  // Before the page is counted: a deployment without its key costs nobody one.
+  let ai: AiAccess;
+  try {
+    ai = aiAccess(env).access;
+  } catch (e) {
+    return aiUnavailable(e);
+  }
 
   // Spend the session's page allowance. Minting a `pages` claim and never
   // reading it back means one Turnstile solve buys unlimited extraction for
@@ -188,7 +197,7 @@ async function handleExtract(request: Request, env: Env): Promise<Response> {
 
   const read = (id: ReaderId, onRow?: OnRow): Promise<PageExtraction> => {
     const model = readerModel(env, id);
-    if (useText) return extractPageText(env.ANTHROPIC_API_KEY, model, rowsText!, onRow);
+    if (useText) return extractPageText(ai, model, rowsText!, onRow);
     if (id === "gemini") {
       // Google's reader does not stream its rows; the page still streams,
       // it just carries the Anthropic reader's rows alone until Gemini lands.
@@ -201,7 +210,7 @@ async function handleExtract(request: Request, env: Env): Promise<Response> {
       );
     }
     return extractPage(
-      env.ANTHROPIC_API_KEY,
+      ai,
       model,
       imageBase64!,
       mediaType || "image/jpeg",
@@ -266,6 +275,12 @@ const clip = (v: unknown, n: number): string => (typeof v === "string" ? v.slice
 async function handleMap(request: Request, env: Env): Promise<Response> {
   const g = await guard(request, env, "extract");
   if ("blocked" in g) return g.blocked;
+  let ai: AiAccess;
+  try {
+    ai = aiAccess(env).access;
+  } catch (e) {
+    return aiUnavailable(e);
+  }
   const { ok, used } = await consumePage(env.BUDGET, g.claims.sid, g.claims.pages, sessionTtl(env));
   if (!ok) return json({ error: "page_limit", message: "Limit ověření je vyčerpán. Načtěte stránku znovu." }, 429);
 
@@ -292,8 +307,8 @@ async function handleMap(request: Request, env: Env): Promise<Response> {
 
   try {
     const r = mapByCodesOn(env) && !secondOpinion
-      ? await mapByCodes(env.ANTHROPIC_API_KEY, mapModel(env), names, catalog, await codeTable(), mapCodeStep(env))
-      : await suggestCanonical(env.ANTHROPIC_API_KEY, mapModel(env), names, catalog);
+      ? await mapByCodes(ai, mapModel(env), names, catalog, await codeTable(), mapCodeStep(env))
+      : await suggestCanonical(ai, mapModel(env), names, catalog);
     const spent = priceUsd(r.model, r.usage.inputTokens, r.usage.outputTokens, r.usage.cacheReadTokens, r.usage.cacheWriteTokens);
     if (spent > 0) await recordSpendUsd(env.BUDGET, "extract", spent);
     return json({
@@ -410,11 +425,21 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/status") {
+      // A deployment that cannot read a page says so here too: the portal's
+      // scheduled check reports a non-200, and a page that cannot learn who
+      // processes the data names every company it might be.
+      let aiProvider: string;
+      try {
+        aiProvider = aiAccess(env).provider;
+      } catch (e) {
+        return aiUnavailable(e);
+      }
       return json({
         budget: await budgetState(env.BUDGET, "extract", budgetLimit(env)),
         maxPages: maxPages(env),
         crossCheck: env.SINGLE_MODEL !== "1",
         photoReaders: photoReaders(env).name,
+        aiProvider,
       });
     }
     if (url.pathname === "/api/session" && request.method === "POST") {

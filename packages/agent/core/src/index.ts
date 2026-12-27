@@ -9,6 +9,7 @@
  * every guardrail in one.
  */
 export * from "./client";
+export * from "./openrouter";
 export * from "./pricing";
 export * from "./events";
 export * from "./profiles";

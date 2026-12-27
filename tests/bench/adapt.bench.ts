@@ -19,6 +19,7 @@
  *
  * Knobs: BENCH_CLASSES=real,synthetic,public,photo  BENCH_ARMS=sonnet5,gemini38_ultra
  *        BENCH_MAX_USD (default 15, the hard stop)  BENCH_FRESH=1 (ignore persisted outputs)
+ *        BENCH_SKIP=slug,slug (pages to leave out, e.g. the redacted real ones)
  *        PYTHON_BIN (a python with PyMuPDF, for rendering)  PHOTO_DIR  PUBLIC_SHEETS_DIR
  *        MISTRAL_IN_FLIGHT (default 2 — the OCR provider's rate limit, not ours)
  *
@@ -259,9 +260,17 @@ export const ARMS: SingleArm[] = [
   { id: "groq_qwen", label: "Groq: Qwen 3.8 27B", reader: { model: GROQ_QWEN, provider: "groq" }, inputs: ["text", "image"], estimateUsd: { text: 0.016, image: 0.016 }, imageTokens: 2048 },
   { id: "mistral_small", label: "Mistral Small 4 (chat, vision)", reader: { model: MISTRAL_SMALL, provider: "mistral-chat" }, inputs: ["text", "image"], estimateUsd: { text: 0.0024, image: 0.003 } },
   { id: "ministral_14b", label: "Mistral: Ministral 3 14B (chat, vision)", reader: { model: MINISTRAL_14B, provider: "mistral-chat" }, inputs: ["text", "image"], estimateUsd: { text: 0.002, image: 0.003 } },
+  // The OpenRouter route (packages/agent/core/src/openrouter.ts): the Worker's
+  // own functions, every host zero-retention.
+  { id: "or_sonnet55", label: "Sonnet 5.5 via OpenRouter", reader: { model: "claude-sonnet-5-5", provider: "openrouter" }, inputs: ["text", "image"], estimateUsd: { text: 0.025, image: 0.035 }, imageTokens: 4784 },
+  { id: "or_haiku55", label: "Haiku 5.5 via OpenRouter", reader: { model: "claude-haiku-5-5", provider: "openrouter" }, inputs: ["text", "image"], estimateUsd: { text: 0.002, image: 0.002 }, imageTokens: 4784 },
+  { id: "or_haiku45", label: "Haiku 4.5 via OpenRouter", reader: { model: MODEL_ESCALATION, provider: "openrouter" }, inputs: ["text", "image"], estimateUsd: { text: 0.014, image: 0.015 }, imageTokens: 4784 },
+  { id: "or_gpt6luna", label: "GPT-6 Luna via OpenRouter", reader: { model: "gpt-6-luna", provider: "openrouter" }, inputs: ["image"], estimateUsd: { image: 0.002 } },
 ];
 
 export const PAIRS: PairArm[] = [
+  { id: "or_sonnet55+gpt6luna", label: "the photo pair through OpenRouter", pair: ["or_sonnet55", "or_gpt6luna"] },
+  { id: "or_sonnet55+haiku55", label: "one vendor twice, for comparison", pair: ["or_sonnet55", "or_haiku55"] },
   { id: "sonnet5+gemini38_ultra", label: "the planned photo pair", pair: ["sonnet5", "gemini38_ultra"] },
   { id: "sonnet5+gemini38_tiled", label: "the pair at matched visual budget", pair: ["sonnet5", "gemini38_tiled"] },
   { id: "sonnet5+gemini38_high", label: "what ultra_high buys the pair", pair: ["sonnet5", "gemini38_high"] },
@@ -577,7 +586,8 @@ interface Job {
 
 it("lab adaptability — class × arm, scored per class", async () => {
   const pages = new Map<CorpusClass, CorpusPage[]>();
-  for (const cls of classes) pages.set(cls, await loadClass(cls));
+  const skip = new Set((process.env.BENCH_SKIP ?? "").split(",").filter(Boolean));
+  for (const cls of classes) pages.set(cls, (await loadClass(cls)).filter((p) => !skip.has(p.slug)));
 
   // The plan: which pages each arm would read, and what that costs.
   const jobs: Job[] = [];
@@ -706,9 +716,10 @@ it("lab adaptability — class × arm, scored per class", async () => {
     // token itself and fails the call, not the run, when there is none.
     cloudflare: process.env.CLOUDFLARE_API_TOKEN ?? "",
     groq: process.env.GROQ_API_KEY ?? "",
+    openrouter: process.env.OPENROUTER_API_KEY ?? "",
     "mistral-chat": process.env.MISTRAL_API_KEY ?? "",
   };
-  const KEY_NAME = { anthropic: "ANTHROPIC_API_KEY", google: "GEMINI_API_KEY", mistral: "MISTRAL_API_KEY", cloudflare: "", groq: "GROQ_API_KEY", "mistral-chat": "MISTRAL_API_KEY" } as const;
+  const KEY_NAME = { anthropic: "ANTHROPIC_API_KEY", google: "GEMINI_API_KEY", mistral: "MISTRAL_API_KEY", cloudflare: "", groq: "GROQ_API_KEY", openrouter: "OPENROUTER_API_KEY", "mistral-chat": "MISTRAL_API_KEY" } as const;
   for (const p of needs) if (!keys[p] && KEY_NAME[p]) throw new Error(`${KEY_NAME[p]} not set — set -a; source .env; set +a`);
 
   const python = pythonWithFitz();

@@ -72,6 +72,7 @@ Známé poruchy a jejich příznaky:
 - vyčerpaný počet dokumentů → 402 no_documents na POST /api/extract; nahrávání odmítnuto, tlačítko „Přikoupit"
 - zamrzlá osobní měsíční USD pojistka → 402 budget_exhausted; hláška „Měsíční limit zpracování … je vyčerpán"
 - zamrzlá společná pojistka extraktoru → 402 budget_exhausted z extraktoru; hláška „společný limit je vyčerpán"; extraktor hlásí zamrzlý: ano
+- extraktor nemá klíč k AI nebo má překlep v nastavení (AI_PROVIDER, OPENROUTER_API_KEY) → 503 ai_not_configured; nečte nic nikomu
 - stránku nepřečetl žádný model → 502 extraction_failed; „Stránku se nepodařilo přečíst"
 - jeden ze dvou modelů odmítl → stránka projde bez chyby, řádky jsou „nejistá hodnota" / nepotvrzené
 - po začernění zbyla identita → prohlížeč nahrávání zastaví, na server nic nejde, v záznamech nic není

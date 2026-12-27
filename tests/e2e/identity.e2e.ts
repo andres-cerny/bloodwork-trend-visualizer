@@ -56,7 +56,7 @@ const NOBODY: Who = { patient_name: null, patient_id: null };
  * the next upload belongs to between two files.
  */
 async function openApp(who: () => Who): Promise<Page> {
-  return app.open(DESKTOP, { prepare: async (page) => {
+  const page = await app.open(DESKTOP, { prepare: async (page) => {
     // Turnstile never loads in a test browser. Standing in for it here is
     // legitimate: what is under test is what happens *after* the gate, and the
     // gate itself is covered by packages/gate.
@@ -109,6 +109,10 @@ async function openApp(who: () => Who): Promise<Page> {
       });
     });
   } });
+  // The demo reports load after the page does. Counted before they are in, the
+  // rail reads 0 and "nothing changed" is compared with the wrong number.
+  await page.locator(".reportlist > li").first().waitFor();
+  return page;
 }
 
 /** Choose a PDF through the real file input, as clicking the drop zone does. */

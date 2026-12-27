@@ -20,6 +20,7 @@ import type { AgentEvent } from "@bw/agent-core";
 import { SessionSource, normalizeName, type PatientLookup, type PatientRef } from "@bw/datasource";
 import type { ToolContext } from "@bw/agent-tools";
 import type { LabReport } from "@bw/lab-core";
+import { liveAccess } from "./access";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CORPUS = JSON.parse(
@@ -72,14 +73,14 @@ function contextFor(): ToolContext {
   return ctx;
 }
 
-const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
+const access = liveAccess();
 let spentUsd = 0;
 
 async function ask(question: string) {
   const events: AgentEvent[] = [];
   let answer = "";
   for await (const ev of runAgent({
-    apiKey,
+    access: access!,
     profile: PROFILES.clinical,
     history: [{ role: "user", content: question }],
     data: contextFor(),
@@ -99,7 +100,7 @@ async function ask(question: string) {
   return { events, answer };
 }
 
-describe.skipIf(!apiKey)("the clinical agent, live", () => {
+describe.skipIf(!access)("the clinical agent, live", () => {
   it("resolves, binds and summarizes in one ask, with real citations", async () => {
     const { events, answer } = await ask("Dej mi souhrn Tomáše Hrubého.");
 

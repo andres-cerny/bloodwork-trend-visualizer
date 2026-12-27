@@ -15,7 +15,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { runTool, TOOLS, type ToolContext, type ToolResult } from "@bw/agent-tools";
-import { clientFor, usageOf, type Usage } from "./client";
+import { clientFor, usageOf, type AiAccess, type Usage } from "./client";
 import type { AgentEvent } from "./events";
 import { FOLLOWUP_SENTINEL, type Profile } from "./profiles";
 import { createSourceRegistry } from "./sources";
@@ -133,7 +133,7 @@ const add = (a: Usage, b: Usage): Usage => ({
 });
 
 export async function* runAgent(opts: {
-  apiKey: string;
+  access: AiAccess;
   profile: Profile;
   history: ChatTurn[];
   /** Injected data, for profiles with no tools. */
@@ -141,8 +141,8 @@ export async function* runAgent(opts: {
   /** Required by profiles that have tools. */
   data?: ToolContext;
 }): AsyncGenerator<AgentEvent> {
-  const { apiKey, profile, history, context, data } = opts;
-  const client = clientFor(apiKey);
+  const { access, profile, history, context, data } = opts;
+  const client = clientFor(access);
   const tools = TOOLS.filter((t) => profile.tools.includes(t.name));
 
   // The instructions are stable across a conversation; the patient's data is

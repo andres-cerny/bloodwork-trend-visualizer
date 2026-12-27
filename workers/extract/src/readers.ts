@@ -10,15 +10,16 @@
  * nothing else; helpers live here. `tests/guards/entry-exports.test.ts` keeps
  * it that way.
  */
-import { MODEL_ESCALATION, MODEL_GEMINI, MODEL_MAP, MODEL_PRIMARY, resolveReaderModel } from "@bw/extraction";
+import { MODEL_ESCALATION, MODEL_GEMINI, MODEL_MAP, MODEL_PHOTO_SECOND, MODEL_PRIMARY, resolveReaderModel } from "@bw/extraction";
 import { LabCodes, type LabCodeTable } from "@bw/lab-core";
 
-export type ReaderId = "sonnet" | "haiku" | "gemini";
+export type ReaderId = "sonnet" | "haiku" | "gemini" | "gpt";
 
 export const READER_MODEL: Record<ReaderId, string> = {
   sonnet: MODEL_PRIMARY,
   haiku: MODEL_ESCALATION,
   gemini: MODEL_GEMINI,
+  gpt: MODEL_PHOTO_SECOND,
 };
 
 /**
@@ -62,6 +63,10 @@ export function mapModel(env: ModelEnv): string {
  * Haiku because on that path the characters come from the file rather than
  * from pixels, and it was measured at 852/877 with zero value errors. Nothing
  * in this change touches it.
+ *
+ * "gemini" here is the seat of the reader from another vendor. Under
+ * `AI_PROVIDER=openrouter` GPT-6 Luna sits in it (`photoReaders` below), so
+ * one setting moves the whole deployment and this var need not follow.
  */
 const PHOTO_PAIRS: Record<string, readonly [ReaderId, ReaderId]> = {
   "sonnet+gemini": ["sonnet", "gemini"],
@@ -75,11 +80,12 @@ export const DEFAULT_PHOTO_READERS = "sonnet+haiku";
 export const TEXT_READERS: readonly [ReaderId, ReaderId] = ["sonnet", "haiku"];
 
 /**
- * The two vars this choice reads. Narrower than the Worker's `Env` on purpose:
+ * The vars this choice reads. Narrower than the Worker's `Env` on purpose:
  * the pair depends on configuration and a key, not on a KV binding or a
  * session secret, and `Env` satisfies this structurally.
  */
 export type ReaderEnv = {
+  AI_PROVIDER?: string;
   PHOTO_READERS?: string;
   GEMINI_API_KEY?: string;
 };
@@ -92,6 +98,9 @@ export type ReaderEnv = {
  * still works rather than to a single silent reader. The name is returned so
  * the response can say which pair actually ran — a var that quietly did
  * nothing is worse than one that failed.
+ *
+ * Through OpenRouter no Gemini endpoint is free of retention, so the pair is
+ * read, and named, with "gpt" in that seat; Google's key is not consulted.
  */
 export function photoReaders(env: ReaderEnv): { name: string; readers: readonly ReaderId[] } {
   const asked = env.PHOTO_READERS ?? DEFAULT_PHOTO_READERS;
@@ -106,6 +115,10 @@ export function photoReaders(env: ReaderEnv): { name: string; readers: readonly 
     return { name: DEFAULT_PHOTO_READERS, readers: PHOTO_PAIRS[DEFAULT_PHOTO_READERS] };
   }
   const pair = PHOTO_PAIRS[asked];
+  if (env.AI_PROVIDER === "openrouter") {
+    const readers = pair.map((id) => (id === "gemini" ? "gpt" : id));
+    return { name: readers.join("+"), readers };
+  }
   if (pair.includes("gemini") && !env.GEMINI_API_KEY) {
     return { name: DEFAULT_PHOTO_READERS, readers: PHOTO_PAIRS[DEFAULT_PHOTO_READERS] };
   }

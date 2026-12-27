@@ -5,9 +5,11 @@ reaches the extractor.
 
 ## What each may bind to
 
-**`extract` holds the model keys and nothing else.** Reopened twice, each time
-for a model call with no more reach than a page read: Gemini as the photo
-path's second reader, and `POST /api/map`, the mapping fallback (names, units
+**`extract` holds the model key and nothing else.** One key and one switch in
+both Workers, `AI_PROVIDER` ([docs/openrouter.md](../docs/openrouter.md)); a new
+model call goes through `clientFor`, never its own client. Reopened twice, each
+time for a call with no more reach than a page read: another vendor's model as
+the photo path's second reader, and `POST /api/map`, the mapping fallback (names, units
 and intervals to Haiku — never a value; one call spends one page). Anything
 that needs more than a key does not belong here.
 

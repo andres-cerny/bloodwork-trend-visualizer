@@ -1,6 +1,6 @@
 /**
- * What a model call costs, in dollars — Claude, and the image path's Gemini
- * reader.
+ * What a model call costs, in dollars — Claude, and the image path's second
+ * reader (Gemini on the direct route, GPT-6 Luna through OpenRouter).
  *
  * Split out from the ledger deliberately: pricing is pure arithmetic over
  * numbers the API reports, while the ledger it feeds is KV I/O. Keeping them
@@ -33,6 +33,10 @@ export const MODEL_PRICING: Record<string, [number, number]> = {
   // fallback below is Sonnet's — four times Gemini's rate, which would freeze
   // the demo's budget early on numbers nobody spent.
   "gemini-3.8-flash": [0.75, 3.75],
+  // The same seat through OpenRouter. OpenRouter charges Claude and this one
+  // at the vendors' list prices (models API, 2026-12-25), so one table prices
+  // both routes; its fee is on buying credits, not on a request.
+  "gpt-6-luna": [0.1, 0.5],
 };
 
 /**

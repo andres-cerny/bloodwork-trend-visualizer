@@ -16,9 +16,9 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
-import { clientFor, usageOf, type Usage } from "@bw/agent-core";
+import { clientFor, usageOf, type AiAccess, type Usage } from "@bw/agent-core";
 
-import { readerShape, recordInput, toolFor } from "./models";
+import { readerShape, recordInput, toolFor, UnusableReplyError } from "./models";
 import { createRowScanner } from "./partial";
 
 /** A row as the model wrote it, before the message is complete. */
@@ -34,8 +34,8 @@ export type OnRow = (row: Record<string, unknown>) => void;
  * Streaming changes when a row can be *shown*; it changes nothing about what
  * is stored.
  */
-async function call(apiKey: string, params: Anthropic.MessageCreateParamsNonStreaming, onRow?: OnRow): Promise<Anthropic.Message> {
-  const client = clientFor(apiKey);
+async function call(access: AiAccess, params: Anthropic.MessageCreateParamsNonStreaming, onRow?: OnRow): Promise<Anthropic.Message> {
+  const client = clientFor(access);
   if (!onRow) return client.messages.create(params);
   const scanner = createRowScanner(onRow);
   const stream = client.messages.stream({
@@ -70,6 +70,15 @@ export const MODEL_PRIMARY = "claude-sonnet-5";
  * an Opus escalation path. See docs/extraction-speed.md.
  */
 export const MODEL_ESCALATION = "claude-haiku-4-5";
+/**
+ * The second reader of a page **image** through OpenRouter, in the seat Gemini
+ * holds on the direct route: every Gemini endpoint there may keep prompts for
+ * abuse checks, and health data goes only to endpoints that keep nothing. Not
+ * a Claude model on purpose — on barely legible photos Haiku 5.5 repeated 7 of
+ * Sonnet 5.5's 17 value errors digit for digit, this one none
+ * (docs/openrouter.md). Read through `extractPage` like any Claude reader.
+ */
+export const MODEL_PHOTO_SECOND = "gpt-6-luna";
 
 
 /**
@@ -280,6 +289,12 @@ export function resolveReaderModel(asked: string | undefined, fallback: string):
   return READER_MODELS.has(t) ? t : fallback;
 }
 
+/** A record whose rows are not a list was not read; it must never pass as a page without results. */
+function withRows(input: Record<string, unknown>, model: string, usage: Usage): Record<string, unknown> {
+  if (!Array.isArray(input.measurements)) throw new UnusableReplyError("reply carried no list of rows", model, usage, null);
+  return input;
+}
+
 /**
  * The one place a reader's raw tool input becomes a `PageExtraction`.
  *
@@ -345,7 +360,7 @@ function cachedSystem(text: string): Anthropic.TextBlockParam[] {
  * text costs a fraction of a 220 DPI image in input tokens.
  */
 export async function extractPageText(
-  apiKey: string,
+  access: AiAccess,
   model: string,
   rowsText: string,
   onRow?: OnRow,
@@ -358,7 +373,7 @@ export async function extractPageText(
   // tool or not, how thinking is turned off) is in ./models.
   const shape = readerShape(model, TOOL.name);
   const user = `Řádky vytištěné na stránce:\n\n${rowsText.slice(0, 40000)}`;
-  const message = await call(apiKey, {
+  const message = await call(access, {
     model,
     max_tokens: 8000,
     system: cachedSystem(SYSTEM_EXTRACT_TEXT),
@@ -368,12 +383,12 @@ export async function extractPageText(
     messages: [{ role: "user", content: shape.nudge ? `${user}\n\n${shape.nudge}` : user }],
   }, onRow);
   const usage = usageOf(message.usage);
-  return toExtraction(recordInput(message, model, usage, TOOL.name), usage, model);
+  return toExtraction(withRows(recordInput(message, model, usage, TOOL.name), model, usage), usage, model);
 }
 
-/** Transcribe one rendered page image with one model. Used for scans. */
+/** Transcribe one rendered page image with one model — Claude, or `MODEL_PHOTO_SECOND`. */
 export async function extractPage(
-  apiKey: string,
+  access: AiAccess,
   model: string,
   imageBase64: string,
   mediaType: string,
@@ -390,7 +405,7 @@ export async function extractPage(
   const shape = readerShape(model, TOOL.name);
   if (shape.nudge) content.push({ type: "text", text: shape.nudge });
 
-  const message = await call(apiKey, {
+  const message = await call(access, {
     model,
     max_tokens: 8000,
     system: cachedSystem(SYSTEM_EXTRACT),
@@ -400,5 +415,5 @@ export async function extractPage(
     messages: [{ role: "user", content: content as Anthropic.ContentBlockParam[] }],
   }, onRow);
   const usage = usageOf(message.usage);
-  return toExtraction(recordInput(message, model, usage, TOOL.name), usage, model);
+  return toExtraction(withRows(recordInput(message, model, usage, TOOL.name), model, usage), usage, model);
 }

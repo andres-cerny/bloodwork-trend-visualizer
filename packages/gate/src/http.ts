@@ -10,7 +10,14 @@ import type { Capability } from "@bw/gate";
 
 export interface BaseEnv {
   BUDGET: KVNamespace;
-  ANTHROPIC_API_KEY: string;
+  /**
+   * Which route the model calls take: "openrouter" (needs OPENROUTER_API_KEY
+   * and no other AI key) or "direct" (Anthropic's key, and Google's in the
+   * extractor). Resolved by `aiAccess` in @bw/agent-core; unset means direct.
+   */
+  AI_PROVIDER?: string;
+  OPENROUTER_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
   TURNSTILE_SECRET_KEY: string;
   /**
    * Hostnames this deployment serves, comma-separated. Deployment-specific on
@@ -31,6 +38,19 @@ export const json = (data: unknown, status = 200) =>
     status,
     headers: { "content-type": "application/json; charset=utf-8" },
   });
+
+/**
+ * The answer when `aiAccess` refuses the configuration: nothing was sent and
+ * nothing was spent. The reason names a setting, so it goes to the log; the
+ * reader gets a sentence that does not ask them to try the same page again.
+ */
+export function aiUnavailable(reason: unknown): Response {
+  console.error(`AI not configured: ${reason instanceof Error ? reason.message : String(reason)}`);
+  return json(
+    { error: "ai_not_configured", message: "Zpracování je teď vypnuté kvůli chybě v nastavení serveru. Zkuste to prosím později." },
+    503,
+  );
+}
 
 export const budgetLimit = (env: BaseEnv, cap?: Capability) =>
   cap?.startsWith("clinical-")

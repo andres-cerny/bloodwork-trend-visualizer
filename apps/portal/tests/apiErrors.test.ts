@@ -3,7 +3,7 @@
  * failure the browser describes in English says on a Czech screen.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, NETWORK_COPY, TIMEOUT_COPY, UNAVAILABLE_COPY, getAllowance, isFatalApiError, isTransientApiError, withRetry } from "../src/lib/api";
+import { ApiError, NETWORK_COPY, TIMEOUT_COPY, UNAVAILABLE_COPY, getAllowance, isFatalApiError, isRetryablePage, isTransientApiError, withRetry } from "../src/lib/api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,6 +16,12 @@ describe("which refusals end a batch", () => {
     expect(isFatalApiError(new ApiError("x", "no_document", 409))).toBe(true);
     expect(isFatalApiError(new ApiError("x", "unauthorized", 401))).toBe(true);
     expect(isFatalApiError(new ApiError("x", "extraction_failed", 502))).toBe(false);
+    // A wrong setting on the server: its 503 is not "busy", so no page is sent
+    // again by itself. Not fatal on purpose: every reviewed file keeps its
+    // redacted pages and a retry button, also the ones still waiting.
+    expect(isFatalApiError(new ApiError("x", "ai_not_configured", 503))).toBe(false);
+    expect(isRetryablePage(new ApiError("x", "ai_not_configured", 503))).toBe(false);
+    expect(isRetryablePage(new ApiError("x", "unavailable", 503))).toBe(true);
   });
 
   it("retries what a second try can fix, and nothing refused on purpose", () => {

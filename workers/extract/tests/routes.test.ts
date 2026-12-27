@@ -642,6 +642,69 @@ describe("PHOTO_READERS", () => {
 });
 
 /**
+ * The route through OpenRouter: one setting, one key, and nothing left over
+ * from the other route. That every request is zero-retention is proved in
+ * tests/guards/openrouter-zdr.test.ts; here, what the Worker answers.
+ */
+describe("AI_PROVIDER", () => {
+  const or = { AI_PROVIDER: "openrouter", OPENROUTER_API_KEY: "sk-or", ANTHROPIC_API_KEY: undefined, PHOTO_READERS: "sonnet+gemini" };
+  const send = async (env: Env, path = "/api/extract", body: unknown = { imageBase64: "AAAA", mediaType: "image/jpeg" }) =>
+    worker.fetch(post(path, body, await mintSession(SECRET, 600, 12)), env);
+  const status = async (env: Env) => worker.fetch(new Request("https://demo.test/api/status"), env);
+
+  it("puts GPT-6 Luna in Gemini's seat, and names the pair that ran", async () => {
+    const env = makeEnv(or);
+    const body = (await (await send(env)).json()) as any;
+    expect(calls.map((c) => c.body.model)).toEqual(["anthropic/claude-sonnet-5", "openai/gpt-6-luna"]);
+    expect(body.readers).toBe("sonnet+gpt");
+    expect(body.readersAttempted).toBe(2);
+    // Prices, logs and the client keep this repo's short names.
+    expect(body.reads.map((r: any) => r.model)).toEqual(["claude-sonnet-5", "gpt-6-luna"]);
+    expect(await totalSpentUsd(env.BUDGET, "extract")).toBeCloseTo(priceUsd("claude-sonnet-5", 2000, 1000) + priceUsd("gpt-6-luna", 2000, 1000), 6);
+    expect(await (await status(env)).json()).toMatchObject({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" });
+  });
+
+  it("switches back with that one var, the pair's setting untouched", async () => {
+    const env = makeEnv({ AI_PROVIDER: "direct", PHOTO_READERS: "sonnet+gemini", GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "sk-or" });
+    await send(env);
+    expect(calls.some((c) => c.url.includes("openrouter"))).toBe(false);
+    expect(await (await status(env)).json()).toMatchObject({ aiProvider: "direct", photoReaders: "sonnet+gemini" });
+  });
+
+  it("refuses to work without its key: nothing sent, no page counted, the reason in the log only", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const over of [{ ...or, OPENROUTER_API_KEY: undefined }, { ...or, AI_PROVIDER: "openruoter" }]) {
+      // The direct keys are there, and must not be reached for.
+      const env = makeEnv({ ...over, ANTHROPIC_API_KEY: "sk-ant", GEMINI_API_KEY: "g" });
+      const put = vi.spyOn(env.BUDGET, "put");
+      for (const res of [await send(env), await send(env, "/api/map", { names: [{ rawName: "S_X" }], catalog: [{ id: "x", name: "X", unit: "" }] }), await status(env)]) {
+        expect(res.status).toBe(503);
+        const text = await res.text();
+        expect(JSON.parse(text).error).toBe("ai_not_configured");
+        expect(text).not.toMatch(/OPENROUTER|AI_PROVIDER/);
+      }
+      expect(put).not.toHaveBeenCalled();
+    }
+    expect(calls).toHaveLength(0);
+    expect(log.mock.calls.join()).toMatch(/OPENROUTER_API_KEY is not set.*neither openrouter nor direct/s);
+    log.mockRestore();
+  });
+});
+
+/** The rows are the page: a record without a list of them was not a read. */
+it("a reply whose rows are not a list is a failed reader, billed", async () => {
+  vi.stubGlobal("fetch", async () => {
+    const reply = anthropicReply([]) as any;
+    reply.content[0].input.measurements = "[{}]";
+    return Response.json(reply);
+  });
+  const env = makeEnv();
+  const res = await worker.fetch(post("/api/extract", { rowsText: "x | y" }, await mintSession(SECRET, 600, 12)), env);
+  expect(res.status).toBe(502);
+  expect(await totalSpentUsd(env.BUDGET, "extract")).toBeGreaterThan(0);
+});
+
+/**
  * A page read by one reader must never come back looking cross-checked.
  *
  * `reconcile()` sees the reads, not the requests: one read means no two values
