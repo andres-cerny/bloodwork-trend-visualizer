@@ -31,7 +31,15 @@ afterAll(async () => {
   await app?.stop();
 });
 
-const open = (viewport: { width: number; height: number }) => app.open(viewport);
+/**
+ * The demo patient arrives after the page: read before that, the bar says
+ * „Žádný pacient“ and the test fails for its own haste.
+ */
+const open = async (viewport: { width: number; height: number }) => {
+  const page = await app.open(viewport);
+  await page.locator(".patient-bar", { hasText: "Jan Ukázka" }).waitFor({ timeout: 15_000 });
+  return page;
+};
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 

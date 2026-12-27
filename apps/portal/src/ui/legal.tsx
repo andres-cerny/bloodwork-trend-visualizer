@@ -8,7 +8,7 @@
  * medical record.
  *
  * The draft banner and the operator placeholder were the two things Ondřej
- * filled when he approved the texts on 20. 9. 2026: `LEGAL_DRAFT` went to
+ * filled when he first approved the texts, on 20. 9. 2026: `LEGAL_DRAFT` went to
  * false and `OPERATOR` got the real identity. To mark a revision as a draft
  * again, flip the flag back — both pages then say so at the top.
  */
@@ -33,8 +33,12 @@ export const OPERATOR = {
   email: "andres.cerny@gmail.com",
 } as const;
 
-/** The date shown as the texts' version; the day the operator approved them. */
-export const LEGAL_VERSION = "20. 9. 2026";
+/**
+ * The date shown as the texts' version, on both legal pages; the day the
+ * operator approved them. No code reads it, but the terms (section 9) count
+ * use after this date as consent to the new version.
+ */
+export const LEGAL_VERSION = "27. 12. 2026";
 
 /**
  * The consent to health data (GDPR art. 9(2)(a)), checked at registration.
