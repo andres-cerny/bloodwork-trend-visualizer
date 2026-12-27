@@ -2,14 +2,20 @@
  * The scheduled check: posts when something changes, once; silent when
  * healthy; silent without the bot — and it runs either way.
  *
- * The shell is the global fetch, stubbed per URL; the extractor is the
+ * The shell is the SHELL binding, stubbed per path; the extractor is the
  * EXTRACT binding; the state between runs is the fake KV, which the tests
- * keep across runs to prove the "once" claims.
+ * keep across runs to prove the "once" claims. The global fetch answers our
+ * own workers.dev address as Cloudflare does: 404, „error code: 1042".
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import worker from "../src/index";
 import { SQL } from "../src/db";
-import { runWatch, SPEND_THRESHOLDS, type WatchEnv } from "../src/watch";
+import { runWatch as watch, SPEND_THRESHOLDS, type WatchEnv } from "../src/watch";
+
+/** The check without the pause before its second look. */
+const runWatch = (e: WatchEnv, now: Date) => watch(e, now, async () => {});
 
 interface EventRow {
   at: number;
@@ -66,6 +72,10 @@ function fakeKv() {
 
 /** What the shell answers, by path; the extractor's status and ledger. */
 let shell: Record<string, number | "unreachable">;
+/** The paths asked of the shell, in order. */
+let asked: string[];
+/** Answers that differ from `shell` for the next asks of a path, used up in order. */
+let hiccup: Record<string, Array<number | "unreachable">>;
 let extractStatus: number | "unreachable";
 let budget: { spentUsd: number; budgetUsd: number; frozen: boolean };
 let sent: Array<{ chat_id: string; text: string }>;
@@ -76,6 +86,8 @@ beforeEach(() => {
   events = [];
   messages = [];
   shell = { "/": 200, "/api/processors": 200 };
+  asked = [];
+  hiccup = {};
   extractStatus = 200;
   budget = { spentUsd: 3.2, budgetUsd: 30, frozen: false };
   sent = [];
@@ -88,7 +100,16 @@ beforeEach(() => {
         return new Response(JSON.stringify({ budget, photoReaders: "sonnet+gemini" }), { status: extractStatus, headers: { "content-type": "application/json" } });
       },
     } as unknown as Fetcher,
-    APP_URL: "https://moje-krev.example.workers.dev/",
+    SHELL: {
+      fetch: async (input: RequestInfo | URL) => {
+        const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+        asked.push(path);
+        const answer = hiccup[path]?.shift() ?? shell[path];
+        if (answer === undefined) throw new Error(`unexpected path: ${path}`);
+        if (answer === "unreachable") throw new Error("not connected");
+        return new Response("", { status: answer });
+      },
+    } as unknown as Fetcher,
     TELEGRAM_BOT_TOKEN: "123:abc",
     TELEGRAM_OPS_CHAT: "-100999",
   };
@@ -100,11 +121,8 @@ beforeEach(() => {
         sent.push(JSON.parse(init?.body as string));
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
       }
-      const path = new URL(url).pathname;
-      const answer = shell[path];
-      if (answer === undefined) throw new Error(`unexpected fetch: ${url}`);
-      if (answer === "unreachable") throw new TypeError("fetch failed");
-      return new Response("", { status: answer });
+      if (new URL(url).hostname.endsWith(".workers.dev")) return new Response("error code: 1042\n", { status: 404 });
+      throw new Error(`unexpected fetch: ${url}`);
     }),
   );
 });
@@ -117,9 +135,56 @@ describe("the app and the extractor", () => {
     expect(r).toMatchObject({ app: "up", extract: "up", spendPct: 10.7, posted: [] });
     expect(sent).toEqual([]);
     // The shell was probed end to end: the page and the route through the chain.
-    const urls = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => String(c[0]));
-    expect(urls).toContain("https://moje-krev.example.workers.dev/");
-    expect(urls).toContain("https://moje-krev.example.workers.dev/api/processors");
+    expect([...asked].sort()).toEqual(["/", "/api/processors"]);
+  });
+
+  // From 2026-12-15 Cloudflare answered this check's own GET with 404, error
+  // 1042: a Worker may not call a workers.dev address of its own account. The
+  // app was up, the check said „down" for good, and a real outage would have
+  // changed nothing.
+  it("does not ask over the public address, which Cloudflare refuses to our own Worker", async () => {
+    await runWatch(env, NOW);
+    expect(fetch).not.toHaveBeenCalled();
+    // And the deployed Worker has the binding: without it the check is off.
+    // Without the comments, so that a commented-out entry counts as missing.
+    const config = readFileSync(join(import.meta.dirname, "../wrangler.jsonc"), "utf-8").replace(/\/\/[^\n]*/g, "");
+    expect(config).toMatch(/"binding":\s*"SHELL",\s*"service":\s*"moje-krev"/);
+  });
+
+  it("corrects a stored „down“ by itself as soon as the app answers, and can then report an outage", async () => {
+    await env.BUDGET.put("ops_state_app", "down");
+    const r = await runWatch(env, NOW);
+    expect(r.app).toBe("up");
+    expect(env.BUDGET._store.get("ops_state_app")).toBe("up");
+    expect(sent.map((m) => m.text)).toEqual(["Moje krev — aplikace zase odpovídá (GET / → 200, GET /api/processors → 200)."]);
+    shell["/api/processors"] = 503;
+    await runWatch(env, NOW);
+    expect(sent.at(-1)!.text).toBe("Moje krev — aplikace neodpovídá: GET / → 200, GET /api/processors → 503.");
+  });
+
+  it("looks twice before it says down: one failed answer is no outage", async () => {
+    hiccup = { "/api/processors": [502], "/": ["unreachable"] };
+    const r = await runWatch(env, NOW);
+    expect(r).toMatchObject({ app: "up", posted: [] });
+    expect(sent).toEqual([]);
+    expect(env.BUDGET._store.has("ops_state_app")).toBe(false);
+  });
+
+  it("looks twice at the extractor too", async () => {
+    let first = true;
+    const real = env.EXTRACT.fetch;
+    env.EXTRACT = {
+      fetch: async (...a: Parameters<Fetcher["fetch"]>) => {
+        if (first) {
+          first = false;
+          return new Response("", { status: 503 });
+        }
+        return real(...a);
+      },
+    } as unknown as Fetcher;
+    const r = await runWatch(env, NOW);
+    expect(r).toMatchObject({ extract: "up", spendPct: 10.7, posted: [] });
+    expect(sent).toEqual([]);
   });
 
   it("posts once when the shell stops answering 200, and once more when it recovers", async () => {
@@ -159,8 +224,8 @@ describe("the app and the extractor", () => {
     expect(sent.map((m) => m.text).at(-1)).toBe("Moje krev — extraktor zase odpovídá (GET /api/status → 200).");
   });
 
-  it("skips the shell when APP_URL is unset and still checks the extractor", async () => {
-    delete env.APP_URL;
+  it("skips the shell when SHELL is not bound and still checks the extractor", async () => {
+    delete env.SHELL;
     extractStatus = 503;
     const r = await runWatch(env, NOW);
     expect(r.app).toBe("skipped");
@@ -268,8 +333,12 @@ describe("housekeeping", () => {
     let waited: Promise<unknown> | null = null;
     const ctx = { waitUntil: (p: Promise<unknown>) => void (waited = p), passThroughOnException: () => {} } as unknown as ExecutionContext;
     shell["/"] = 500;
+    // The real pause before the second look, without waiting for it.
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    onTestFinished(() => void vi.useRealTimers());
     await worker.scheduled!({ scheduledTime: NOW.getTime(), cron: "*/15 * * * *", noRetry: () => {} } as ScheduledController, env as never, ctx);
     expect(waited).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(5_000);
     await waited;
     expect(sent).toHaveLength(1);
   });

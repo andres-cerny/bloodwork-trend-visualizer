@@ -5,10 +5,17 @@
  * Runs every 15 minutes from the cron trigger in wrangler.jsonc. Three
  * questions, each answered from what a Worker can actually see:
  *
- *   1. The shell. GET `APP_URL/` and `APP_URL/api/processors` — the second
- *      goes shell → this worker → extractor, so a 200 there is the whole
- *      chain answering, not a static page. Anything but 200 on either is
- *      „aplikace neodpovídá".
+ *   1. The shell, through the SHELL service binding. GET `/` and
+ *      `/api/processors` — the second goes shell → this worker, so a 200
+ *      there is the API answering, not a static page. (It answers 200 without
+ *      the extractor too; that one has its own question below.)
+ *      Anything but 200 on either is „aplikace neodpovídá".
+ *      Not over the public address: a Worker that fetches a workers.dev
+ *      address of its own account gets 404, error 1042, from Cloudflare.
+ *      This check did until 2026-12-27, and from 2026-12-15 it said „down"
+ *      about an app that was up. What a binding cannot see is the public
+ *      address itself (DNS, the workers.dev route switched off); that takes
+ *      a check from outside Cloudflare.
  *   2. The extractor, directly, through the service binding's /api/status.
  *      Unreachable or non-200 is „extraktor neodpovídá".
  *   3. The extractor's spend, out of the same /api/status — its `budget` is
@@ -16,6 +23,9 @@
  *      KV bound too (BUDGET, for the per-person counters), but reading the
  *      extractor's shards here would restate @bw/gate's key scheme in a
  *      second place; asking the worker that owns them is the honest way.
+ *
+ * One failed answer is not an outage: what fails is asked again after a few
+ * seconds, and only the second answer counts.
  *
  * No alert storm. Up/down is remembered in KV and only a change posts — a
  * down line once, then a recovery line once. A spend threshold (80 %, then
@@ -39,8 +49,8 @@ export interface WatchEnv extends TelegramEnv, TriageEnv {
   BUDGET: KVNamespace;
   EXTRACT: Fetcher;
   TELEGRAM_OPS_CHAT?: string;
-  /** The shell's public origin, e.g. https://moje-krev.example.workers.dev. Unset skips the app check. */
-  APP_URL?: string;
+  /** The app shell (Worker moje-krev). Unbound skips the app check. */
+  SHELL?: Fetcher;
 }
 
 /** Spend thresholds, in percent of the extractor's ceiling, each posted once a month. */
@@ -51,6 +61,9 @@ const ALERTED_KEY = (month: string, pct: number) => `ops_budget_alerted_${month}
 /** A month's threshold memory outlives the month by a margin, then goes. */
 const ALERTED_TTL = 62 * 86400;
 const TIMEOUT_MS = 15_000;
+/** The pause before a failed question is asked a second time. */
+const RETRY_MS = 5_000;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 type UpDown = "up" | "down";
 
@@ -79,14 +92,27 @@ export function messageCutoff(now: Date): string {
 
 const czUsd = (n: number) => n.toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** GET one URL; the status, or 0 when it did not answer. */
-async function probe(url: string): Promise<number> {
+/** GET one path of a bound Worker; null when it did not answer. The host is never looked up. */
+async function ask(worker: Fetcher, path: string): Promise<Response | null> {
   try {
-    const res = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return res.status;
+    return await worker.fetch(new Request(`https://watch.internal${path}`, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) }));
   } catch {
-    return 0;
+    return null;
   }
+}
+
+/** The same, asked once more after a pause when the first answer is not a 200. */
+async function askTwice(worker: Fetcher, path: string, wait: (ms: number) => Promise<void>): Promise<Response | null> {
+  const first = await ask(worker, path);
+  if (first?.status === 200) return first;
+  await wait(RETRY_MS);
+  return ask(worker, path);
+}
+
+/** The status alone; the body is dropped unread. */
+async function statusOf(res: Response | null): Promise<number> {
+  await res?.body?.cancel().catch(() => {});
+  return res?.status ?? 0;
 }
 
 const said = (status: number) => (status === 0 ? "bez odpovědi" : String(status));
@@ -109,13 +135,13 @@ async function transition(env: WatchEnv, what: "app" | "extract", now: UpDown, d
   }
 }
 
-export async function runWatch(env: WatchEnv, now = new Date()): Promise<WatchReport> {
+export async function runWatch(env: WatchEnv, now = new Date(), wait = sleep): Promise<WatchReport> {
   const report: WatchReport = { app: "skipped", extract: "up", spendPct: null, posted: [], pruned: 0, prunedMessages: 0 };
 
   // 1. The shell, end to end.
-  const origin = env.APP_URL?.trim().replace(/\/+$/, "");
-  if (origin) {
-    const [shell, chain] = await Promise.all([probe(`${origin}/`), probe(`${origin}/api/processors`)]);
+  if (env.SHELL) {
+    const app = env.SHELL;
+    const [shell, chain] = await Promise.all(["/", "/api/processors"].map(async (path) => statusOf(await askTwice(app, path, wait))));
     report.app = shell === 200 && chain === 200 ? "up" : "down";
     await transition(
       env,
@@ -126,11 +152,11 @@ export async function runWatch(env: WatchEnv, now = new Date()): Promise<WatchRe
       report,
     );
   } else {
-    console.log("watch: APP_URL unset, the shell is not probed");
+    console.log("watch: SHELL not bound, the shell is not probed");
   }
 
   // 2. The extractor, and 3. its spend, from one answer.
-  const res = await env.EXTRACT.fetch(new Request("https://extract/api/status")).catch(() => null);
+  const res = await askTwice(env.EXTRACT, "/api/status", wait);
   const status = res?.status ?? 0;
   report.extract = status === 200 ? "up" : "down";
   await transition(

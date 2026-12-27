@@ -104,8 +104,8 @@ export interface Env extends SignupEnv, StripeEnv {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_HELPDESK_CHAT?: string;
   TELEGRAM_OPS_CHAT?: string;
-  /** The shell's public origin, probed by the scheduled check (src/watch.ts). */
-  APP_URL?: string;
+  /** The app shell, asked by the scheduled check only (src/watch.ts). */
+  SHELL?: Fetcher;
   /** Turnstile on the logged-out help-desk form; unset, the form takes no token. */
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_HOSTNAMES?: string;
