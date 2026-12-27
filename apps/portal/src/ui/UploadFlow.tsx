@@ -481,7 +481,9 @@ export default function UploadFlow({ registry, maxPages, frozen, allowance, onAl
         ? "Nezpracováno — přihlášení vypršelo. Přihlaste se znovu a soubor nahrajte."
         : e instanceof ApiError && (e.code === "no_documents" || e.code === "no_document")
           ? "Nezpracováno — došly dokumenty v nároku."
-          : "Nezpracováno — předchozí soubor narazil na limit.";
+          : e instanceof ApiError && e.code === "ai_not_configured"
+            ? "Nezpracováno — nahrávání se zastavilo u předchozího souboru."
+            : "Nezpracováno — předchozí soubor narazil na limit.";
     for (const f of queueRef.current) addLog({ name: f.name, status: "skipped", notes: [], error: why });
     queueRef.current = [];
     publishQueue();
