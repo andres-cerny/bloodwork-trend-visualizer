@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  answerStorageNote,
   FLAGGED_CONTENT,
   processorPhrase,
   RETENTION_NOTE,
@@ -76,6 +77,11 @@ describe("what is kept", () => {
     expect(retentionNote({ aiProvider: "direct" })).toBe(RETENTION_NOTE);
     expect(RETENTION_NOTE).toContain("netrénuje");
     expect(RETENTION_NOTE).not.toMatch(/neuklád|neuchováv/);
+  });
+
+  it("says what OpenRouter may keep unless the deployment says nothing goes there", () => {
+    expect(answerStorageNote({ aiProvider: "direct" })).toBe("");
+    for (const p of [{ aiProvider: "openrouter" }, {}, { aiProvider: null }]) expect(answerStorageNote(p)).toContain("nejdéle 48 hodin");
   });
 
   it("claims no storage only when the deployment says it runs through OpenRouter, and with the exception", () => {

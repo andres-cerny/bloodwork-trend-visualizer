@@ -44,7 +44,7 @@ import IdentityGate from "./ui/IdentityGate";
 import MappingTab from "./ui/MappingTab";
 import PatientCard from "./ui/PatientCard";
 import Sidebar from "./ui/Sidebar";
-import { processorPhrase, retentionNote, ThemeSwitch, type Processors } from "@bw/ui-kit";
+import { answerStorageNote, processorPhrase, retentionNote, ThemeSwitch, type Processors } from "@bw/ui-kit";
 import SummaryTab from "./ui/SummaryTab";
 import TrendsTab from "./ui/TrendsTab";
 import VerifyTab from "./ui/VerifyTab";
@@ -587,7 +587,7 @@ export default function App() {
                     posílají ke zpracování {processorPhrase(processors)}
                   </strong>{" "}
                   a projdou serverem této ukázky. Zpracování běží v placeném režimu.{" "}
-                  {retentionNote(processors)} Po zavření stránky po nich tady nezůstane stopa.
+                  {retentionNote(processors)}{answerStorageNote(processors)} Po zavření stránky po nich tady nezůstane stopa.
                 </p>
               </details>
             </div>

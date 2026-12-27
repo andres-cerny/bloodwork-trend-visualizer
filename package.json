@@ -41,6 +41,7 @@
     "dev:extract": "npm -w workers/extract run dev -- --port 8787",
     "dev:bloodwork": "npm -w apps/bloodwork run dev",
     "build:bloodwork": "npm -w apps/bloodwork run build",
+    "deploy:demos": "node tools/scripts/check-ai-secrets.mjs && npm run deploy:bloodwork && npm run deploy:chat && npm run deploy:agent && npm run deploy:extract",
     "deploy:agent": "npm -w workers/agent run deploy",
     "deploy:extract": "npm -w workers/extract run deploy",
     "deploy:bloodwork": "npm run build:bloodwork && npm run check:bundle:bloodwork && npm -w apps/bloodwork run deploy",

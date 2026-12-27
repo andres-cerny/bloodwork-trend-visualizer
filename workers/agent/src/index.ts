@@ -8,7 +8,7 @@
 import { budgetState, recordSpendUsd, type Capability } from "@bw/gate";
 import { aiUnavailable, guard, json, budgetLimit, maxPages, sessionTtl, type BaseEnv } from "@bw/gate/http";
 import { mintSession, verifyTurnstile, TURNSTILE_ACTION } from "@bw/gate";
-import { aiAccess, priceUsd, resolveProfile, runAgent, toSse, withModel, type AiAccess, type ChatTurn } from "@bw/agent-core";
+import { aiAccess, outOfMoney, priceUsd, resolveProfile, runAgent, toSse, withModel, type AiAccess, type ChatTurn } from "@bw/agent-core";
 import { CardStore, D1DocumentStore, DatabaseSource, PatientDirectory, type D1Like } from "@bw/datasource";
 import type { ToolContext } from "@bw/agent-tools";
 import { handleCard } from "./card";
@@ -173,7 +173,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       } catch (e) {
         // The provider's own error can carry account details: to the log, not to the reader.
         console.error(`chat failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300));
-        send({ type: "error", message: "Odpověď se nepodařilo dokončit. Zkuste to prosím znovu." });
+        send({ type: "error", message: outOfMoney(e) ? "Demo vyčerpalo svůj rozpočet na AI funkce. Ukázková data zůstávají dostupná." : "Odpověď se nepodařilo dokončit. Zkuste to prosím znovu." });
       } finally {
         controller.close();
       }

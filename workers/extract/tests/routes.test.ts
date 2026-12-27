@@ -691,6 +691,43 @@ describe("AI_PROVIDER", () => {
   });
 });
 
+/**
+ * The key may have a monthly limit below the ledger's ceiling. Reaching it has
+ * its own code, on which the demo's client stops: "try again" sent every page
+ * of every file into the same refusal, and each one used up page allowance.
+ */
+describe("a key whose limit is reached", () => {
+  const refuse = (status: number, message: string) =>
+    vi.stubGlobal("fetch", async () => Response.json({ error: { code: status, message }, user_id: "user_abc" }, { status }));
+  const env = () => makeEnv({ AI_PROVIDER: "openrouter", OPENROUTER_API_KEY: "sk-or", PHOTO_READERS: "sonnet+gemini" });
+  const send = async (path: string, body: unknown) => worker.fetch(post(path, body, await mintSession(SECRET, 600, 12)), env());
+  const LIMIT = "Key limit exceeded (monthly limit). Manage it using https://openrouter.ai/settings/keys";
+  const PAGE = { imageBase64: "AAAA", mediaType: "image/jpeg" };
+  let warn: { mockRestore(): void };
+  beforeEach(() => void (warn = vi.spyOn(console, "warn").mockImplementation(() => {})));
+  afterEach(() => warn.mockRestore());
+
+  it("says the budget is used up, on a page, on a stream and on a mapping call", async () => {
+    refuse(403, LIMIT);
+    for (const res of [await send("/api/extract", PAGE), await send("/api/map", { names: [{ rawName: "S_X" }], catalog: [{ id: "x", name: "X", unit: "" }] })]) {
+      expect(res.status).toBe(502);
+      const text = await res.text();
+      expect(JSON.parse(text)).toMatchObject({ error: "provider_budget" });
+      expect(text).not.toMatch(/openrouter|user_abc|limit exceeded/i);
+    }
+    const lines = (await (await send("/api/extract", { ...PAGE, stream: true })).text()).trim().split("\n").map((l) => JSON.parse(l));
+    expect(lines.at(-1)).toMatchObject({ type: "error", error: "provider_budget" });
+  });
+
+  it("does so without credit too, and leaves every other refusal as it was", async () => {
+    refuse(402, "Insufficient credits");
+    const code = async () => ((await (await send("/api/extract", PAGE)).json()) as any).error;
+    expect(await code()).toBe("provider_budget");
+    refuse(403, "Forbidden");
+    expect(await code()).toBe("extraction_failed");
+  });
+});
+
 /** The rows are the page: a record without a list of them was not a read. */
 it("a reply whose rows are not a list is a failed reader, billed", async () => {
   vi.stubGlobal("fetch", async () => {

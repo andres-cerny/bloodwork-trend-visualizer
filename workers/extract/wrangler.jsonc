@@ -27,10 +27,9 @@
     // taking the other route, because /api/status and the privacy copy render
     // from this. docs/openrouter.md.
     //
-    // Still "direct": with "openrouter" and no secret every deploy would answer
-    // 503, and the app's copy goes up after this Worker. The switch is its own
-    // step: docs/openrouter.md, "Switching".
-    "AI_PROVIDER": "direct",
+    // Goes up by hand with `npm run deploy:demos`, which first looks whether
+    // the key is on the Worker (docs/openrouter.md, "Switching").
+    "AI_PROVIDER": "openrouter",
     // Which two readers transcribe a page IMAGE. The text path is unaffected
     // and stays Sonnet + Haiku, because there the characters come from the
     // file. Three values, and nothing else is accepted:
@@ -46,7 +45,7 @@
 
   "observability": { "enabled": true }
 
-  // Secrets: ANTHROPIC_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, and
-  // GEMINI_API_KEY for a Gemini pair (extract only — the agent never gets
-  // Google's key). Through OpenRouter: OPENROUTER_API_KEY instead of both.
+  // Secrets: OPENROUTER_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET. On the
+  // direct route instead of the first: ANTHROPIC_API_KEY, and GEMINI_API_KEY
+  // for a Gemini pair (extract only — the agent never gets Google's key).
 }

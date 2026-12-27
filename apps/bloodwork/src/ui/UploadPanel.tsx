@@ -26,7 +26,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ApiError, type Budget, extract, isFatalApiError } from "@bw/api-client";
-import { processorPhrase, retentionNote, useTurnstile, type Processors } from "@bw/ui-kit";
+import { answerStorageNote, processorPhrase, retentionNote, useTurnstile, type Processors } from "@bw/ui-kit";
 import {
   isPrintedOnPage,
   type LabReport,
@@ -657,7 +657,7 @@ export default function UploadPanel({ registry, frozen, maxPages, processors, on
       <p className="muted" style={{ margin: "9px 0 0" }}>
         PDF i fotka se čtou ve vašem prohlížeči. Obrázky stránek —{" "}
         <strong>včetně hlavičky se jménem a rodným číslem</strong> — se posílají
-        k přepisu {processorPhrase(processors)}. {retentionNote(processors)}
+        k přepisu {processorPhrase(processors)}. {retentionNote(processors)}{answerStorageNote(processors)}
       </p>
     </>
   );

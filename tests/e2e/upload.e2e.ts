@@ -61,9 +61,15 @@ const PDF = `${FIXTURES}/slovak_grouped.pdf`;
 
 /* ------------------------------------------------------------- the stubs */
 
-/** One page's worth of what a reader returns, in the Worker's `reads` shape. */
+/**
+ * One page's worth of what a reader returns, in the Worker's `reads` shape.
+ * The page is the loaded demo patient's: without a name the app rightly stops
+ * and asks („Pacienta nelze ověřit"), which is identity.e2e.ts's subject.
+ */
 const read = (model: string, rows: Array<[string, string, string]>) => ({
   model,
+  patient_name: "Jan Ukázka",
+  patient_id: "800101/0006",
   report_date: "2024-05-06",
   lab_name: "Zkušební laboratoř",
   measurements: rows.map(([name, value, unit], i) => ({
@@ -155,6 +161,8 @@ function stub(opts: { readers: 1 | 2 }) {
 async function openReady(viewport: { width: number; height: number }, s: ReturnType<typeof stub>) {
   const page = await app.open(viewport, { prepare: s.install });
   await page.waitForSelector("label.drop", { state: "attached", timeout: 15_000 });
+  // The demo reports land after the page; the upload is compared with them.
+  await page.locator(".patient-bar", { hasText: "Jan Ukázka" }).waitFor({ state: "attached", timeout: 15_000 });
   return page;
 }
 
