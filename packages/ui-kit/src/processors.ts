@@ -102,5 +102,5 @@ export const RETENTION_NOTE_OPENROUTER =
  */
 export const retentionNote = (p: Processors): string => {
   if (p.aiProvider === "openrouter") return RETENTION_NOTE_OPENROUTER;
-  return sendsToOpenRouter(p) ? `${RETENTION_NOTE} Přes OpenRouter si může být ponechán i ${FLAGGED_CONTENT}.` : RETENTION_NOTE;
+  return sendsToOpenRouter(p) ? `${RETENTION_NOTE} Přes OpenRouter může být ponechán i ${FLAGGED_CONTENT}.` : RETENTION_NOTE;
 };

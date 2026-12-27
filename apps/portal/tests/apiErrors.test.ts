@@ -16,8 +16,9 @@ describe("which refusals end a batch", () => {
     expect(isFatalApiError(new ApiError("x", "no_document", 409))).toBe(true);
     expect(isFatalApiError(new ApiError("x", "unauthorized", 401))).toBe(true);
     expect(isFatalApiError(new ApiError("x", "extraction_failed", 502))).toBe(false);
-    // A wrong setting on the server: ends the batch, and its 503 is not "busy".
-    expect(isFatalApiError(new ApiError("x", "ai_not_configured", 503))).toBe(true);
+    // A wrong setting on the server: its 503 is not "busy", but the file keeps
+    // its retry button and its document, which a fatal error takes away.
+    expect(isFatalApiError(new ApiError("x", "ai_not_configured", 503))).toBe(false);
     expect(isRetryablePage(new ApiError("x", "ai_not_configured", 503))).toBe(false);
     expect(isRetryablePage(new ApiError("x", "unavailable", 503))).toBe(true);
   });
