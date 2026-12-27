@@ -21,6 +21,7 @@ import App from "../src/App";
 import LandingPage from "../src/ui/LandingPage";
 import Privacy from "../src/ui/Privacy";
 import TermsPage from "../src/ui/TermsPage";
+import { FLAGGED_CONTENT } from "@bw/ui-kit";
 import { ALLOWANCE, CONSENT_HEALTH, CONSENT_TERMS, DRAFT_NOTICE, LEGAL_DRAFT, OPERATOR } from "../src/ui/legal";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -106,7 +107,7 @@ describe("no page names a processor from memory", () => {
     vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
     await render(<LandingPage onDone={() => {}} />);
     expect(text()).toContain("přes společnost OpenRouter na servery Amazonu nebo Googlu, u fotografií a skenů také na servery Microsoftu");
-    expect(text()).toContain("po zpracování se běžně neukládají; výjimkou");
+    expect(text()).toContain("po zpracování běžně neukládají; výjimkou");
     expect(text()).not.toContain("Anthropic");
   });
 
@@ -137,6 +138,28 @@ describe("no page names a processor from memory", () => {
     expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+haiku" })).toEqual(["OpenRouter", "Amazon a Google"]);
     expect(await show({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toEqual(["OpenRouter", "Amazon a Google", "Microsoft"]);
     expect(await show({ processorsFail: true })).toEqual(["OpenRouter", "Amazon a Google", "Microsoft", "Anthropic", "Google"]);
+  });
+
+  it("on the direct route shows the version users know, with nothing of the new one", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "direct", photoReaders: "sonnet+gemini" }));
+    await render(<Privacy />);
+    const t = text().replace(/\s+/g, " ");
+    expect(t).toContain(
+      "odcházejí na náš server a z něj na Anthropic API, u fotografií také na Google Gemini API, kde se přepíšou na čísla. Na datech se netrénuje; u zpracovatele se uchovávají jen krátkodobě kvůli kontrole zneužití. Útrata za zpracování má měsíční strop na osobu.Cloudflare",
+    );
+    expect(t).toContain("Návrh: sídla a smluvní základ jsou uvedeny u každého zpracovatele zvlášť; provozovatel je před schválením ověří proti svým smlouvám. Žádný z nich nedostane vaše jméno — nemáme ho.");
+    expect(t).not.toContain("název vyšetření nepozná");
+  });
+
+  it("through OpenRouter says that names go to the model without values, and describes the exception one way", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" }));
+    await render(<Privacy />);
+    const t = text().replace(/\s+/g, " ");
+    expect(t).toContain("Když aplikace název vyšetření nepozná");
+    expect(t).toContain("Naměřené hodnoty se k tomu neposílají.");
+    expect(t.split(FLAGGED_CONTENT)).toHaveLength(3);
+    expect(t).not.toContain("Návrh: sídla");
+    expect(t).toContain("Žádný z nich nedostane vaše jméno — nemáme ho.");
   });
 
   it("claims no contract of ours with OpenRouter or the hosts behind it", async () => {
@@ -239,8 +262,8 @@ describe("the privacy page says what the code does", () => {
     // „Všichni sídlí v USA; … standardní smluvní doložky" was false for
     // Telegram: Dubai, and no data-processing agreement — it carries only
     // the help-desk message the person wrote, never a value or a page. The
-    // seat is stated where it is known, per processor, and the „Návrh:"
-    // mark stays for Ondřej to check the list against his contracts.
+    // seat is stated where it is known, per processor. The „Návrh:" sentence
+    // stays only on the direct route, whose text does not change here.
     vi.stubGlobal("fetch", fakeFetch({ photoReaders: "anthropic+google" }));
     await render(<Privacy />);
     const t = text();
@@ -258,7 +281,6 @@ describe("the privacy page says what the code does", () => {
     expect(telegram.textContent).not.toContain("smluvní doložky");
     expect(telegram.textContent).toContain("Dostane jen zprávu, kterou jste napsali");
     expect(telegram.textContent).toContain("žádné zdravotní údaje");
-    expect(t).toContain("Návrh:");
   });
 });
 

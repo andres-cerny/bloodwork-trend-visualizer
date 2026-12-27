@@ -55,6 +55,8 @@ export const sendsToMicrosoft = (p: Processors): boolean => sendsToOpenRouter(p)
  * The processor clause, preposition included — the one part of the privacy
  * copy that varies with the deployment, so it varies in exactly one place.
  * "Fotografie a skeny": every page read as an image, which a scanned PDF is too.
+ * The direct route keeps the sentence its users have been shown ("fotografií")
+ * word for word; new wording arrives with a new version of the page.
  */
 export function processorPhrase(p: Processors): string {
   const anthropic = sendsToAnthropic(p) ? "na Anthropic API" : null;
@@ -63,7 +65,8 @@ export function processorPhrase(p: Processors): string {
   const microsoft = sendsToMicrosoft(p) ? "na servery Microsoftu" : null;
   const text = [anthropic, openRouter].filter(Boolean).join(", nebo ");
   const image = [google, microsoft].filter(Boolean).join(", nebo ");
-  return image ? `${text}, u fotografií a skenů také ${image}` : text;
+  const pages = sendsToOpenRouter(p) ? "u fotografií a skenů" : "u fotografií";
+  return image ? `${text}, ${pages} také ${image}` : text;
 }
 
 /**
@@ -81,12 +84,17 @@ export const RETENTION_NOTE =
 /**
  * The same through OpenRouter, where every request is routed to zero-retention
  * endpoints only: "no routine storage of prompts or responses after
- * processing", no training, and one stated exception — content an automatic
- * check flags as suspected child-abuse material may be kept for review and
- * reporting (openrouter.ai/docs/guides/features/zdr, read 2026-12-25).
+ * processing", no training, and one stated exception — "content flagged as
+ * potential CSAM may be retained for human review, reporting, and preservation
+ * where required by law" (openrouter.ai/docs/guides/features/zdr and
+ * /docs/guides/privacy/data-collection, read 2026-12-27). It speaks of the
+ * servers that run the models; what OpenRouter itself may keep is in its bullet
+ * on the privacy page. `FLAGGED_CONTENT` is shared so both say it one way.
  */
+export const FLAGGED_CONTENT =
+  "obsah, který automatická kontrola OpenRouteru označí jako možné zobrazení sexuálního zneužívání dětí";
 export const RETENTION_NOTE_OPENROUTER =
-  "Na datech se netrénuje a po zpracování se běžně neukládají; výjimkou je jen obsah, který automatická kontrola označí jako podezřelý z trestného činu.";
+  `Modely se na datech netrénují a servery, na kterých běží, je po zpracování běžně neukládají; výjimkou je ${FLAGGED_CONTENT}.`;
 
 /** The stronger sentence only when the deployment says it runs that way. */
 export const retentionNote = (p: Processors): string =>

@@ -29,7 +29,7 @@ disabled, and no web search, plugin or hosted tool is used.
 |---|---|
 | Zero-retention routing | `provider.zdr: true` on every request, stamped by `openRouterBody` (`packages/agent/core/src/openrouter.ts`); and a guardrail on the two keys that also excludes "Safety Retention" endpoints |
 | No hosted tools or plugins | `openRouterBody` throws on them |
-| Prompt logging off, no data discount | account settings; not visible from this code |
+| Prompt logging off, no data discount | account settings, readable with the management key: `GET /api/v1/workspaces`, `is_observability_io_logging_enabled` and `is_data_discount_logging_enabled` both `false` (2026-12-27). Look again before the switch |
 | Temporary Output Storage disabled | account setting or a written notice to OpenRouter; the public documentation does not say where the setting is (searched 2026-12-25) |
 
 `tests/guards/openrouter-zdr.test.ts` drives every model path of both Workers

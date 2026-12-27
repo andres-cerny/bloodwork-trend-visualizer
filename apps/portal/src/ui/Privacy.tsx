@@ -14,6 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import {
+  FLAGGED_CONTENT,
   processorPhrase,
   retentionNote,
   sendsToAnthropic,
@@ -44,6 +45,9 @@ export default function Privacy() {
   useEffect(() => {
     getProcessors().then(setProcessors, () => setProcessors({}));
   }, []);
+  // The direct route's text is the version users have been shown, word for
+  // word: what is new shows only when the other route may be in use.
+  const directOnly = !sendsToOpenRouter(processors);
 
   return (
     <main className="privacy legal">
@@ -133,6 +137,16 @@ export default function Privacy() {
         server a z něj {processorPhrase(processors)}, kde se přepíšou na čísla. {retentionNote(processors)}{" "}
         Útrata za zpracování má měsíční strop na osobu.
       </p>
+      {/* What /api/map sends: NameToMap and CatalogEntry (lib/api.ts), for an
+          unknown name and for a weak match (lib/aiMapping.ts). No value. */}
+      {!directOnly && (
+        <p>
+          Když aplikace název vyšetření nepozná nebo si jeho zařazením není jistá, pošle modelu,
+          který čte text stránky, také tento název, jeho jednotku, referenční meze a materiál
+          (například krev nebo moč) a seznam parametrů, ze kterých vybírá, včetně těch, které jste
+          si založili. Model navrhne, kam název patří. Naměřené hodnoty se k tomu neposílají.
+        </p>
+      )}
       {/* The seat is stated per processor, where it is known. Most sit in
           the USA under a data-processing agreement with the EU's standard
           contractual clauses; OpenRouter's is part of its published terms, and
@@ -149,20 +163,25 @@ export default function Privacy() {
           stránku. {SEAT_USA}
         </li>
         {/* What OpenRouter does with a request is its own documentation
-            (zdr, data-collection; docs/openrouter.md); which servers it may
-            use is pinned in the request itself. */}
+            (zdr, data-collection) and agreement (section 2(d): deletion, and
+            answers kept up to 48 hours unless that is switched off); which
+            servers it may use is pinned in the request itself. That prompt
+            logging is off is an account setting, checked before the switch:
+            docs/openrouter.md, "The rule for health data". */}
         {sendsToOpenRouter(processors) && (
           <>
             <li>
               <strong>OpenRouter</strong> — začerněný text stránky, u skenů a fotek začerněný
-              obrázek stránky; předá je modelu, který je přepíše na čísla. Posíláme je jen na
-              servery, u kterých OpenRouter uvádí, že obsah po zpracování běžně neukládají a
-              netrénují na něm; ani OpenRouter sám ho podle svých pravidel neukládá. Výjimkou je
-              obsah, který automatická kontrola označí jako možné zneužívání dětí: ten si může
-              ponechat k prověření a nahlášení. O požadavku si vede technický záznam bez obsahu a
-              malý vzorek požadavků anonymně třídí podle tématu. Sídlo: New York, USA; dodatek o
-              zpracování údajů se standardními smluvními doložkami EU je součástí jeho
-              zveřejněných podmínek.
+              obrázek stránky, a názvy vyšetření k zařazení; předá je modelu, který je přepíše na
+              čísla nebo zařadí. Posíláme je jen na servery, u kterých OpenRouter uvádí, že obsah po
+              zpracování běžně neukládají a netrénují na něm. Sám OpenRouter obsah podle svých
+              podmínek po odpovědi smaže, pokud si u něj provozovatel nezapne jeho ukládání;
+              odpověď modelu (přepsané hodnoty) může mít dočasně uloženou, nejdéle 48 hodin.
+              Ponechat si může obsah, u kterého to vyžaduje zákon nebo řešení zneužití služby, a{" "}
+              {FLAGGED_CONTENT}, k posouzení člověkem a nahlášení. O požadavku si vede technický
+              záznam bez obsahu a malý vzorek požadavků automaticky třídí podle tématu. Sídlo: New
+              York, USA; dodatek o zpracování údajů se standardními smluvními doložkami EU je
+              součástí jeho zveřejněných podmínek.
             </li>
             <li>
               <strong>Amazon a Google</strong> — na jejich serverech (Amazon Web Services, Google
@@ -208,8 +227,9 @@ export default function Privacy() {
         </li>
       </ul>
       <p>
-        Návrh: sídla a smluvní základ jsou uvedeny u každého zpracovatele zvlášť; provozovatel je
-        před schválením ověří proti svým smlouvám. Žádný z nich nedostane vaše jméno — nemáme ho.
+        {directOnly &&
+          "Návrh: sídla a smluvní základ jsou uvedeny u každého zpracovatele zvlášť; provozovatel je před schválením ověří proti svým smlouvám. "}
+        Žádný z nich nedostane vaše jméno — nemáme ho.
       </p>
 
       {/* What the model does and does not decide. A footnote under every

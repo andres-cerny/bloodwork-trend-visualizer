@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  FLAGGED_CONTENT,
   processorPhrase,
   RETENTION_NOTE,
   RETENTION_NOTE_OPENROUTER,
@@ -30,7 +31,7 @@ const named = (p: Processors) => {
 describe("who is named", () => {
   it("each configuration names the companies it reaches and no other", () => {
     expect(processorPhrase({ aiProvider: "direct", photoReaders: "sonnet+gemini" })).toBe(
-      "na Anthropic API, u fotografií a skenů také na Google Gemini API",
+      "na Anthropic API, u fotografií také na Google Gemini API",
     );
     expect(processorPhrase({ aiProvider: "direct", photoReaders: "sonnet+haiku" })).toBe("na Anthropic API");
     expect(processorPhrase({ aiProvider: "openrouter", photoReaders: "sonnet+gpt" })).toBe(
@@ -80,6 +81,7 @@ describe("what is kept", () => {
   it("claims no storage only when the deployment says it runs through OpenRouter, and with the exception", () => {
     expect(retentionNote({ aiProvider: "openrouter" })).toBe(RETENTION_NOTE_OPENROUTER);
     expect(RETENTION_NOTE_OPENROUTER).toMatch(/běžně neukládají; výjimkou/);
+    expect(RETENTION_NOTE_OPENROUTER).toContain(FLAGGED_CONTENT);
     for (const p of [{}, { aiProvider: null }, { aiProvider: "azure" }]) expect(retentionNote(p)).toBe(RETENTION_NOTE);
   });
 });
