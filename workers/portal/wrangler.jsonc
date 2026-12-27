@@ -30,7 +30,16 @@
   // The extractor, reached only through this binding. Sessions for it are
   // minted here per page with EXTRACT_SESSION_SECRET, which must be the same
   // string as moje-krev-extract's SESSION_SECRET.
-  "services": [{ "binding": "EXTRACT", "service": "moje-krev-extract" }],
+  //
+  // SHELL is the app itself (apps/portal), for the scheduled check alone: it
+  // asks the whole chain, shell → this worker → extractor. A binding, because
+  // Cloudflare refuses a Worker the workers.dev addresses of its own account
+  // (404, error 1042). The two Workers name each other, so on a fresh account
+  // the very first deploy of this one goes without the SHELL entry.
+  "services": [
+    { "binding": "EXTRACT", "service": "moje-krev-extract" },
+    { "binding": "SHELL", "service": "moje-krev" }
+  ],
 
   // Workers AI, for the help desk's triage only (src/triage.ts): GLM 5.3
   // Flash reads a message beside the account's last refusals and posts a
@@ -75,11 +84,7 @@
     // The hostnames a Turnstile token may have been solved on. The dev
     // domain for now; the real domain replaces it, and localhost is never
     // listed (the local app runs without a site key and with the bypass).
-    "TURNSTILE_HOSTNAMES": "moje-krev.andres-cerny.workers.dev",
-    // The shell's public origin, which the scheduled check probes end to
-    // end (GET / and GET /api/processors). A var, not a secret: it is the
-    // address on the door. A real domain changes it here.
-    "APP_URL": "https://moje-krev.andres-cerny.workers.dev"
+    "TURNSTILE_HOSTNAMES": "moje-krev.andres-cerny.workers.dev"
   },
 
   "observability": { "enabled": true }

@@ -82,7 +82,7 @@ forgotten-password link on your address and on one nobody has.
 ## 4. Telegram — the help desk and the watcher (10 min)
 
 Without this, „Napište nám" messages land in D1 and nobody is told, and
-the 15-minute check writes only to the Worker log.
+the 15-minute check writes only to the Worker log: an outage reaches nobody.
 
 1. `@BotFather` → `/newbot` → the token.
 2. One private group (or two: help desk and ops), bot added; read the

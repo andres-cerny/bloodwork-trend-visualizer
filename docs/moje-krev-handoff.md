@@ -412,7 +412,11 @@ npm run deploy:portal-api                          # from the repo root
 ```
 
 The cron trigger and the `AI` binding are in `wrangler.jsonc` and deploy
-with the worker; `APP_URL` there is the shell the check probes. The first
+with the worker; so is `SHELL`, the binding through which the check asks the
+app. (Not over the public address: Cloudflare answers a Worker that calls a
+workers.dev address of its own account with 404, error 1042.) The two Workers
+bind each other, so on a fresh account the first `deploy:portal-api` goes
+without the `SHELL` entry, and a second one after the shell is up. The first
 alert can be proven from the dashboard: Workers → moje-krev-portal →
 Settings → Triggers → the cron's „Run now", with the extractor's ledger
 seeded past 80 % — or wait for the quarter hour and read the log line
