@@ -44,10 +44,10 @@
     // taking the other route, because /api/status and the privacy copy render
     // from this. docs/openrouter.md.
     //
-    // Still "direct": a merge into main goes live by itself, and the switch
-    // needs its secret, the approved privacy text and the e-mail to users
-    // first. It is its own small change: docs/openrouter.md, "Switching".
-    "AI_PROVIDER": "direct",
+    // A merge into main goes live by itself. Before this one: the secret on
+    // this Worker, the approved privacy text, the e-mail to users
+    // (docs/openrouter.md, "Switching").
+    "AI_PROVIDER": "openrouter",
     // Sonnet 5 with Gemini 3.8 Flash on the image path, Ondřej's call on
     // 2026-09-09 after the demo ran it. Measured over 133 simulated
     // photographs and 3,585 rows: this pair confirms 3,583 with five rows

@@ -2,7 +2,7 @@
 
 `AI_PROVIDER` on each capability Worker picks the route of every model call:
 
-| | `openrouter` | `direct` (all three until their switch; the way back) |
+| | `openrouter` (Moje krev) | `direct` (the demos until their switch; the way back) |
 |---|---|---|
 | Secrets | `OPENROUTER_API_KEY` | `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY` in the extractor |
 | Claude runs at | Amazon, or Google when Amazon does not answer | Anthropic |
@@ -126,6 +126,8 @@ every company, which is allowed.
 2. `npx wrangler secret put OPENROUTER_API_KEY -c workers/portal-extract/wrangler.jsonc`.
    Unused until step 4.
 3. The e-mail to every account, which section 10 of the privacy page promises.
+   It names the day and carries the new text: until step 4 the page shows the
+   old one.
 4. A second change: `"AI_PROVIDER": "openrouter"` and the new `LEGAL_VERSION`
    (`apps/portal/src/ui/legal.tsx`). The page renders the companies from the
    extractor's answer, so its text changes with the extractor, not after it;

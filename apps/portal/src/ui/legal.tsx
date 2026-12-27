@@ -33,8 +33,13 @@ export const OPERATOR = {
   email: "andres.cerny@gmail.com",
 } as const;
 
-/** The date shown as the texts' version; the day the operator approved them. */
-export const LEGAL_VERSION = "20. 9. 2026";
+/**
+ * The date shown as the texts' version, on both legal pages.
+ *
+ * TO SET ON THE DAY OF THE SWITCH to OpenRouter, before the merge: the same
+ * day the e-mail to users names (docs/openrouter.md, "Switching").
+ */
+export const LEGAL_VERSION = "27. 12. 2026";
 
 /**
  * The consent to health data (GDPR art. 9(2)(a)), checked at registration.

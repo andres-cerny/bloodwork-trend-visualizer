@@ -85,8 +85,8 @@ stranu se nepodařilo přečíst".
 both workers, and the service binding resolves between them:
 
 ```sh
-# workers/portal-extract/.dev.vars (git-ignored): AI_PROVIDER=openrouter and
-# OPENROUTER_API_KEY (or neither, and the two direct keys), plus
+# workers/portal-extract/.dev.vars (git-ignored): OPENROUTER_API_KEY (or
+# AI_PROVIDER=direct and the two direct keys), plus
 # SESSION_SECRET=local-dev-secret-change-me and
 # TURNSTILE_SECRET_KEY=unused. The portal's .dev.vars adds
 # EXTRACT_SESSION_SECRET=local-dev-secret-change-me — the same string.
@@ -135,7 +135,7 @@ npx wrangler kv namespace create moje-krev-pages    # paste id into wrangler.jso
 
 cd ../portal-extract                          # needed from Phase 3 on; harmless now
 npx wrangler kv namespace create moje-krev-budget   # paste id into wrangler.jsonc
-npx wrangler secret put ANTHROPIC_API_KEY    # and GEMINI_API_KEY; through OpenRouter OPENROUTER_API_KEY instead of both
+npx wrangler secret put OPENROUTER_API_KEY   # with AI_PROVIDER "direct" instead: ANTHROPIC_API_KEY and GEMINI_API_KEY
 npx wrangler secret put SESSION_SECRET       # = the portal's EXTRACT_SESSION_SECRET
 npx wrangler secret put TURNSTILE_SECRET_KEY # any placeholder; route unused
 
