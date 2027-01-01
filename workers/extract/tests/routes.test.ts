@@ -822,21 +822,32 @@ describe("a failed reader is never silent", () => {
  * which would freeze the demo on numbers nobody spent.
  */
 describe("the ledger prices the Google reader at Google's rate", () => {
-  it("charges Gemini's rate, not the Sonnet fallback", async () => {
-    const env = makeEnv({ PHOTO_READERS: "sonnet+gemini", GEMINI_API_KEY: "g" });
-    const s = await mintSession(SECRET, 600, 12);
-    const res = await worker.fetch(
-      post("/api/extract", { imageBase64: "AAAA", mediaType: "image/jpeg" }, s),
-      env,
-    );
-    // Sonnet 2k in + 1k out ($2/$10) = 0.014; Gemini 2k in + 1k out
-    // ($0.75/$3.75) = 0.00525. The fallback rate would have made it far more.
-    // 0.01925, rounded to four places by the response.
-    const { costUsd } = (await res.json()) as any;
-    expect(costUsd).toBe(0.0193);
-    // The unknown-model fallback would have charged Sonnet's rate for both.
-    expect(costUsd).toBeLessThan(0.042);
-  });
+  // Gemini's price doubled on 2027-01-01, so the clock is fixed on either side
+  // of that day: read from the real one, this test failed on New Year's morning.
+  afterEach(() => void vi.useRealTimers());
+
+  for (const { day, expected } of [
+    // Sonnet 2k in + 1k out ($2/$10) = 0.014 on both days.
+    // Gemini 2k in + 1k out ($0.75/$3.75) = 0.00525; together 0.01925,
+    // rounded to four places by the response.
+    { day: "2026-12-31", expected: 0.0193 },
+    // Gemini at $1.50/$7.50 = 0.0105; together 0.0245.
+    { day: "2027-01-01", expected: 0.0245 },
+  ]) {
+    it(`charges Gemini's rate of ${day}, not the Sonnet fallback`, async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${day}T12:00:00Z`) });
+      const env = makeEnv({ PHOTO_READERS: "sonnet+gemini", GEMINI_API_KEY: "g" });
+      const s = await mintSession(SECRET, 600, 12);
+      const res = await worker.fetch(
+        post("/api/extract", { imageBase64: "AAAA", mediaType: "image/jpeg" }, s),
+        env,
+      );
+      const { costUsd } = (await res.json()) as any;
+      expect(costUsd).toBe(expected);
+      // The unknown-model fallback would have charged Sonnet's rate for both.
+      expect(costUsd).toBeLessThan(0.042);
+    });
+  }
 });
 
 /**
